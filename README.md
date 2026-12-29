@@ -6,7 +6,7 @@
 
 A Windows file manager with folder sizes in the file list. Compare two directories, preview a document and find duplicate files without leaving your workspace.
 
-**[Download the x64 installer](https://github.com/Talvori/Talvori/releases/download/v1.1.0/Talvori-1.1.0-Setup-x64.exe)** · [Portable ZIP](https://github.com/Talvori/Talvori/releases/download/v1.1.0/Talvori-1.1.0-Portable-x64.zip) · [SHA-256](https://github.com/Talvori/Talvori/releases/download/v1.1.0/SHA256SUMS.txt)
+**[Download the x64 installer](https://github.com/Talvori/Talvori/releases/download/v1.2.0/Talvori-1.2.0-Setup-x64.exe)** · [Portable ZIP](https://github.com/Talvori/Talvori/releases/download/v1.2.0/Talvori-1.2.0-Portable-x64.zip) · [SHA-256](https://github.com/Talvori/Talvori/releases/download/v1.2.0/SHA256SUMS.txt)
 
 Windows 10/11 x64 with .NET Framework 4.8. HTML rendering needs the Microsoft Edge WebView2 Runtime. Packages are unsigned. Install for the current user or extract the entire ZIP and run `Talvori.exe`. Both builds store preferences and pinned folders in `%LOCALAPPDATA%\OrbitExplorer`.
 
@@ -17,6 +17,8 @@ Windows 10/11 x64 with .NET Framework 4.8. HTML rendering needs the Microsoft Ed
 | Action | Shortcut |
 | --- | --- |
 | Filter the current folder, then press Enter to include subfolders | Ctrl + F |
+| New window or reopen a closed folder | Ctrl + N / Ctrl + Shift + T |
+| Copy paths or invert selection | Ctrl + Shift + C / Ctrl + I |
 | Open a location | Ctrl + L |
 | Open or close a tab | Ctrl + T / Ctrl + W |
 | Toggle two panes | F6 |
@@ -24,6 +26,8 @@ Windows 10/11 x64 with .NET Framework 4.8. HTML rendering needs the Microsoft Ed
 | Recalculate folder sizes | F5 |
 | Show hidden items | Ctrl + H |
 | Settings or offline help | Ctrl + , / F1 |
+
+Select several items and press F2 to preview numbered names while keeping extensions. Right-click to copy or move to a folder. Search with *.py, file?.txt or modified:2026-12-29. Ctrl+I inverts selection. Ctrl+Shift+T reopens the active folder of a closed tab.
 
 Try `ext:pdf >5mb -draft`. Open **More tools** to compare folders or find nonempty duplicate files by size and SHA-256. A ≥ prefix marks partial totals. Search results containing both folders and their children can overlap.
 

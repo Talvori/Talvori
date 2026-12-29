@@ -8,7 +8,7 @@
 
 حجم پوشه‌ها را در فهرست فایل‌ها ببینید، دو مسیر را کنار هم مقایسه کنید و فایل‌های تکراری را پیدا کنید.
 
-**[دریافت نصاب ۶۴ بیتی](https://github.com/Talvori/Talvori/releases/download/v1.1.0/Talvori-1.1.0-Setup-x64.exe)** · [نسخهٔ پرتابل](https://github.com/Talvori/Talvori/releases/download/v1.1.0/Talvori-1.1.0-Portable-x64.zip) · [هش فایل‌ها](https://github.com/Talvori/Talvori/releases/download/v1.1.0/SHA256SUMS.txt)
+**[دریافت نصاب ۶۴ بیتی](https://github.com/Talvori/Talvori/releases/download/v1.2.0/Talvori-1.2.0-Setup-x64.exe)** · [نسخهٔ پرتابل](https://github.com/Talvori/Talvori/releases/download/v1.2.0/Talvori-1.2.0-Portable-x64.zip) · [هش فایل‌ها](https://github.com/Talvori/Talvori/releases/download/v1.2.0/SHA256SUMS.txt)
 
 برای اجرا به ویندوز ۱۰ یا ۱۱ نسخهٔ ۶۴ بیتی و ‎.NET Framework 4.8 نیاز دارید. نمایش HTML به WebView2 نیاز دارد. بسته‌ها امضای دیجیتال ندارند. نصاب برای کاربر فعلی نصب می‌شود. برای اجرای پرتابل کل ZIP را استخراج و `Talvori.exe` را اجرا کنید. هر دو نسخه تنظیمات و پوشه‌های سنجاق‌شده را در `%LOCALAPPDATA%\OrbitExplorer` نگه می‌دارند.
 
@@ -16,9 +16,13 @@
 
 ## شروع سریع
 
+برای پیش‌نمایش تغییر نام شماره‌دار با حفظ پسوند، چند مورد را انتخاب کنید و F2 بزنید. با راست‌کلیک مقصد کپی یا انتقال را انتخاب کنید. در جست‌وجو از *.py یا file?.txt یا modified:2026-12-29 استفاده کنید. Ctrl+I انتخاب را وارونه می‌کند و Ctrl+Shift+T پوشهٔ فعال زبانهٔ بسته‌شده را باز می‌کند.
+
 | کار | میان‌بر |
 | --- | --- |
 | جست‌وجو در پوشه، سپس Enter برای زیرپوشه‌ها | Ctrl + F |
+| پنجره جدید یا بازگشایی پوشه بسته‌شده | Ctrl + N / Ctrl + Shift + T |
+| کپی مسیرها یا وارون کردن انتخاب | Ctrl + Shift + C / Ctrl + I |
 | وارد کردن مسیر | Ctrl + L |
 | باز و بسته کردن زبانه | Ctrl + T / Ctrl + W |
 | جابه‌جایی بین یک و دو پنل | F6 |

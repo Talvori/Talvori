@@ -134,7 +134,7 @@ partial class App{
  using(var read=new StreamReader(fs,enc,true,4096,true))if(read.ReadToEnd()!=original)throw new IOException("File changed externally.");
  F.Replace(temp,f.Path,null);}}finally{if(F.Exists(temp))F.Delete(temp);} saved=true;w.Close();Load(cur);});
  button.Click+=(s,e)=>save();w.PreviewKeyDown+=(s,e)=>{if(e.Key==Key.S&&Keyboard.Modifiers==ModifierKeys.Control){e.Handled=true;save();}};
- string initial=editor.Text;w.Closing+=(s,e)=>{if(!saved&&editor.Text!=initial)e.Cancel=!Dialog(w,"Discard changes?","Your edits have not been saved.","Discard","Keep editing");};Smooth(w);w.ShowDialog();}
+ string initial=editor.Text;w.Closing+=(s,e)=>{if(!saved&&editor.Text!=initial)e.Cancel=!Dialog(w,"Discard changes?","Your edits have not been saved.","Discard","Keep editing");};FrameDialog(w);Smooth(w);w.ShowDialog();}
  async void Preview(){
  if(rebinding)return;ResetPreview();if(!info)return;int v=version;var p=cur;var host=S("Info");var selected=p.Selection;
  if(selected.Length!=1){Summary(selected.Length==0?p.List.Items.Cast<Entry>().ToArray():selected,selected.Length>0);return;}

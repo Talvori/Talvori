@@ -18,10 +18,10 @@ partial class App {
      new Dictionary<string,Tuple<DateTime,Scan.Result>>(StringComparer.OrdinalIgnoreCase);
 
  static readonly int[] times={0,5,10,20,30,60,120}, waits={170,0,350,600}, levels={45,0,10,25,50,75,100};
- static readonly string[] sorts={"Name","Size","Modified"};
+ static readonly string[] sorts={"Name","Size","Modified","Type"};
  static readonly Dictionary<string,int> limits=new Dictionary<string,int>{
   {"fa",1},{"accent",3},{"compact",1},{"motion",1},{"start",4},{"max",1},{"split",1},{"noinfo",1},
-  {"hidden",1},{"sort",2},{"desc",1},{"folders",1},{"wait",3},{"threads",2},{"nothumb",1},{"source",1},{"volume",6},{"bars",1}
+  {"hidden",1},{"sort",3},{"desc",1},{"folders",1},{"wait",3},{"threads",2},{"nothumb",1},{"source",1},{"volume",6},{"bars",1}
  };
  Dictionary<string,int> prefs=limits.ToDictionary(x=>x.Key,x=>0);
  string custom="";
@@ -98,11 +98,11 @@ partial class App {
     case 1:
      list("start","Open at","پوشهٔ آغازین","Home|Desktop|Downloads|Documents|Choose folder","خانه|دسکتاپ|دانلودها|اسناد|انتخاب پوشه");
      if(draft["start"]==4){hint(path);Btn(body,"\uE8B7",tr("Browse…","انتخاب…"),path,()=>{
-      using(var dlg=new System.Windows.Forms.FolderBrowserDialog{SelectedPath=path})if(dlg.ShowDialog()==System.Windows.Forms.DialogResult.OK){path=dlg.SelectedPath;draw();}
+      var chosen=PickFolder(w,path,tr("Startup folder","پوشهٔ آغازین"));if(chosen!=null){path=chosen;draw();}
      });}
      check("max","Start maximized","شروع با پنجرهٔ بزرگ");check("split","Start in split view","شروع با دو پنل");check("noinfo","Hide inspector on launch","پنهان کردن جزئیات در شروع");break;
     case 2:
-     list("sort","Sort by","مرتب‌سازی","Name|Size|Modified","نام|حجم|تاریخ تغییر");
+     list("sort","Sort by","مرتب‌سازی","Name|Size|Modified|Type","نام|حجم|تاریخ تغییر|نوع");
      check("desc","Descending order","ترتیب نزولی");check("folders","Keep folders first for every sort","نمایش پوشه‌ها در ابتدا برای همهٔ ترتیب‌ها");
      check("hidden","Show hidden and system items","نمایش موارد پنهان و سیستمی");
      list("wait","Search delay","تأخیر جست‌وجو","170 ms|Instant|350 ms|600 ms","۱۷۰ میلی‌ثانیه|فوری|۳۵۰ میلی‌ثانیه|۶۰۰ میلی‌ثانیه");
@@ -117,15 +117,16 @@ partial class App {
      check("source","Open HTML as source first","شروع پیش‌نمایش HTML با کد منبع");check("nothumb","Disable image thumbnails","غیرفعال کردن بندانگشتی تصاویر");
      CheckWidth(body,tr("Reset inspector width","بازنشانی عرض جزئیات"),resetWidth,v=>resetWidth=v);break;
     default:
-     hint("Talvori   1.1.0   ·   Windows x64\n© 2026 Talvori");
+     hint("Talvori   1.2.0   ·   Windows x64\n© 2026 Talvori");
      hint(tr("Settings and pins are stored on this PC.","تنظیمات و پوشه‌های سنجاق‌شده روی همین رایانه ذخیره می‌شوند."));
      Btn(body,"\uE82D",tr("Open guide","راهنمای برنامه"),"F1",Guide);break;
    }
    var save=Btn(footer,"",tr("Apply","اعمال"),"Enter",()=>{
-    if(draft["start"]==4&&!Directory.Exists(path)){MessageBox.Show(w,tr("Choose an available folder.","یک پوشهٔ در دسترس انتخاب کنید."));section=1;draw();return;}w.DialogResult=true;
+    if(draft["start"]==4&&!Directory.Exists(path)){Dialog(w,w.Title,tr("Choose an available folder.","یک پوشهٔ در دسترس انتخاب کنید."),"OK",null);section=1;draw();return;}w.DialogResult=true;
    });save.IsDefault=true;save.Width=108;Mark(save,true);DockPanel.SetDock(save,Dock.Right);
    var cancel=Btn(footer,"",tr("Cancel","انصراف"),"Esc",()=>w.Close());cancel.IsCancel=true;cancel.Width=90;DockPanel.SetDock(cancel,Dock.Right);
    var reset=Btn(footer,"\uE777",tr("Restore defaults","تنظیمات پیش‌فرض"),"",()=>{foreach(var k in draft.Keys.ToArray())draft[k]=0;path="";resetWidth=true;draw();});reset.HorizontalAlignment=HorizontalAlignment.Left;
+   FrameDialog(w);
   };
   draw();if(w.ShowDialog()!=true)return;
   bool reorder=draft["sort"]!=prefs["sort"]||draft["desc"]!=prefs["desc"];

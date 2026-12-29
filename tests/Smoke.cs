@@ -16,11 +16,25 @@ partial class App{
    Gallery(cur);
    var python=cur.All.First(x=>x.Ext==".py");
    if(python.Badge==cur.All.First(x=>x.Ext==".md").Badge)throw new Exception("file badges");
+   if(!Match(python,"*.py")||Match(python,"*.md")||!Match(python,"s?mple.py"))throw new Exception("wildcard");
+   cur.List.SelectedItem=python;SelectInverse();
+   if(cur.Selection.Contains(python)||cur.Selection.Length!=cur.List.Items.Count-1)throw new Exception("inverse selection");
+   cur.List.UnselectAll();
+   var probe=win.Dispatcher.BeginInvoke(new Action(async ()=>{
+    await Task.Delay(500);
+    var picker=win.OwnedWindows.Cast<Window>().First(w=>w.Title=="Picker");
+    var choices=Child<ListBox>(picker);
+    if(choices.Items.Count<2){picker.Close();return;}
+    choices.SelectedIndex=0;
+    var panel=(DockPanel)((DockPanel)((Border)picker.Content).Child).Children[1];
+    ((Button)((StackPanel)panel.Children[1]).Children[1]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+   }),System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+   if(PickFolder(win,cur.Path,"Picker")==null)throw new Exception("folder picker");
    bool opened=false;
    var pending=win.Dispatcher.BeginInvoke(new Action(()=>{
     var studio=win.OwnedWindows.Cast<Window>().First(w=>w.Title.Contains("Studio"));
     studio.UpdateLayout();
-    opened=Child<TextBox>(((DockPanel)studio.Content).Children[4]).Text.Contains("print(42)");
+    opened=Child<TextBox>(((DockPanel)((DockPanel)((Border)studio.Content).Child).Children[1]).Children[4]).Text.Contains("print(42)");
     studio.Close();
    }),System.Windows.Threading.DispatcherPriority.ApplicationIdle);
    Edit(python);
@@ -56,6 +70,19 @@ partial class App{
    refreshSeconds=30;Save();var restored=new App();
    restored.ReadOptions(File.ReadAllLines(Path.Combine(config,"settings.txt")).Skip(1));
    if(restored.refreshSeconds!=30||restored.preferredWidth!=(int)savedWidth)throw new Exception("settings");
+   cur.List.UnselectAll();
+   foreach(var item in cur.All.Where(x=>x.Ext==".md"||x.Ext==".py"))cur.List.SelectedItems.Add(item);
+   var tick=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromMilliseconds(180)};
+   int steps=0;
+   tick.Tick+=(s,e)=>{
+    var dialog=win.OwnedWindows.Cast<Window>().FirstOrDefault(x=>x.IsVisible);
+    if(dialog==null)return;
+    if(steps++==0)Child<TextBox>(dialog).Text="Batch";
+    else tick.Stop();
+    dialog.DialogResult=true;
+   };
+   tick.Start();Rename();tick.Stop();
+   if(steps!=2||!File.Exists(Path.Combine(cur.Path,"Batch (1).md"))||!File.Exists(Path.Combine(cur.Path,"Batch (2).py")))throw new Exception("batch rename");
    File.WriteAllText("../tests/smoke.txt","PASS");
   }catch(Exception ex){File.WriteAllText("../tests/smoke.txt",ex.ToString());}
   win.Close();

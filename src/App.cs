@@ -28,8 +28,8 @@ using Forms=System.Windows.Forms;
 [assembly:System.Reflection.AssemblyProduct("Talvori")]
 [assembly:System.Reflection.AssemblyCompany("Talvori")]
 [assembly:System.Reflection.AssemblyCopyright("© 2026 Talvori")]
-[assembly:System.Reflection.AssemblyVersion("1.1.0.0")]
-[assembly:System.Reflection.AssemblyFileVersion("1.1.0.0")]
+[assembly:System.Reflection.AssemblyVersion("1.2.0.0")]
+[assembly:System.Reflection.AssemblyFileVersion("1.2.0.0")]
 partial class Entry:INotifyPropertyChanged {
  public BitmapSource Thumb{get;set;} public string Path,Ext; public bool Dir,Link,Hidden,Partial;  public long Bytes=-1,Files; public DateTime Time; public double Share; public int Width=132;public string Note="";
  public string Name {get;set;}
@@ -164,7 +164,7 @@ partial class App {
  b.Content=line;b.Click+=(s,e)=>Safe(action);if(p!=null)p.Children.Add(b);return b;}
  void Mark(Button b,bool on){b.SetResourceReference(Button.BackgroundProperty,on?"Tint":"Rail");if(!on)b.Background=Brushes.Transparent;b.SetResourceReference(Button.ForegroundProperty,on?"Brand":"Ink");}
  void Menu(FrameworkElement el,params object[] pairs){
- var m=new ContextMenu{MinWidth=188};for(int i=0;i<pairs.Length;i+=2){var act=(A)pairs[i+1];if(act==null){m.Items.Add(new Separator());continue;}var item=new MenuItem{Header=L((string)pairs[i]),Padding=new Thickness(8,6,12,6)};item.Click+=(s,e)=>Safe(act);m.Items.Add(item);}
+ var m=new ContextMenu{MinWidth=196,MaxHeight=Math.Max(240,SystemParameters.WorkArea.Height-50)};for(int i=0;i<pairs.Length;i+=2){var act=(A)pairs[i+1];if(act==null){m.Items.Add(new Separator());continue;}var item=new MenuItem{Header=L((string)pairs[i]),Padding=new Thickness(8,6,12,6)};item.Click+=(s,e)=>Safe(act);m.Items.Add(item);}
  m.PlacementTarget=el;m.Placement=el==null?System.Windows.Controls.Primitives.PlacementMode.MousePoint:System.Windows.Controls.Primitives.PlacementMode.Bottom;m.IsOpen=true;}
  void Fade(UIElement e){if(!On("motion")&&SystemParameters.ClientAreaAnimation)e.BeginAnimation(UIElement.OpacityProperty,new DoubleAnimation(.48,1,TimeSpan.FromMilliseconds(160)));}
  void Theme(){
@@ -205,7 +205,19 @@ partial class App {
  var drives=S("Drives");drives.Children.Clear();foreach(var d in DriveInfo.GetDrives()){
  string path=d.Name;string label="Drive ("+path.Substring(0,2)+")";
  try{if(d.DriveType==DriveType.Fixed&&d.IsReady){label=(d.VolumeLabel==""?"Local Disk":d.VolumeLabel)+" ("+path.Substring(0,2)+")";}}catch{}
- add(drives,"\uEDA2",label.Length>21?label.Substring(0,14)+"… ("+path.Substring(0,2)+")":label,path);}
+ add(drives,"\uEDA2",label.Length>21?label.Substring(0,14)+"… ("+path.Substring(0,2)+")":label,path);
+ try{
+ if(d.DriveType==DriveType.Fixed&&d.IsReady&&d.TotalSize>0){
+ var drive=(Button)drives.Children[drives.Children.Count-1];
+ double used=1-(double)d.AvailableFreeSpace/d.TotalSize;
+ drive.ToolTip=path+"    "+Size(d.AvailableFreeSpace)+T(" free of "," آزاد از ")+Size(d.TotalSize);
+ var stack=new StackPanel();var old=(UIElement)drive.Content;drive.Content=null;stack.Children.Add(old);
+ stack.Children.Add(new Border{Background=B("Edge"),Height=3,Width=128,Margin=new Thickness(24,4,0,0),CornerRadius=new CornerRadius(2),
+ Child=new Border{Background=used>.9?Paint("#D45848"):B("Brand"),Width=128*used,HorizontalAlignment=HorizontalAlignment.Left,CornerRadius=new CornerRadius(2)}});
+ drive.Content=stack;drive.Height=44;
+ }
+ }catch(IOException){}catch(UnauthorizedAccessException){}
+ }
  var pinned=S("Pins");pinned.Children.Clear();foreach(var pin in pins)add(pinned,"\uE718",Short(pin),pin);
  Btn(pinned,"\uE710","Pin current folder","Pin this location",()=>Pin(cur.Path)).HorizontalContentAlignment=HorizontalAlignment.Left;
  }
@@ -214,7 +226,7 @@ partial class App {
  if(tab!=null){tab.One.Stop();if(tab.Two!=null)tab.Two.Stop();}
  tab=new Tab{One=Make()};tab.Active=tab.One;tabs.Add(tab);tab.One.Path=path;Mount();}
  void Switch(Tab t){if(tab==t)return;tab.One.Stop();if(tab.Two!=null)tab.Two.Stop();tab=t;Mount();}
- void CloseTab(Tab t){if(tabs.Count==1){win.Close();return;}tabs.Remove(t);if(t==tab)Switch(tabs.Last());else Header();}
+ void CloseTab(Tab t){if(tabs.Count==1){win.Close();return;}closedFolders.Push(t.Active.Path);tabs.Remove(t);if(t==tab)Switch(tabs.Last());else Header();}
  void Mount(){
  Grid g=Get<Grid>("Panes");g.Children.Clear();g.Children.Add(tab.One.Frame);
  bool two=tab.Two!=null;Get<ColumnDefinition>("Second").Width=two?new GridLength(1,GridUnitType.Star):new GridLength(0);
@@ -236,6 +248,8 @@ partial class App {
  var panel=S("Tabs");panel.Children.Clear();foreach(var t in tabs){
  var line=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(2,0,2,0)};
  var b=Btn(line,"\uE8B7",Short(t.Active.Path),t.Active.Path,()=>Switch(t));b.MaxWidth=181;Mark(b,t==tab);
+ b.MouseRightButtonUp+=(s,e)=>Menu(null,T("Duplicate tab","تکثیر زبانه"),(A)(()=>NewTab(t.Active.Path)),T("Close other tabs","بستن سایر زبانه‌ها"),(A)(()=>{Switch(t);foreach(var other in tabs.Where(x=>x!=t).ToArray())CloseTab(other);}),"Close tab",(A)(()=>CloseTab(t)));
+ b.PreviewMouseDown+=(s,e)=>{if(e.ChangedButton==MouseButton.Middle){e.Handled=true;CloseTab(t);}};
  Btn(line,"","×","Close tab",()=>CloseTab(t));panel.Children.Add(line);if(t==tab)line.Loaded+=(s,e)=>line.BringIntoView();}
  var crumbs=S("Crumbs");crumbs.Children.Clear();var d=new DirectoryInfo(cur.Path);var stack=new Stack<DirectoryInfo>();
  while(d!=null){stack.Push(d);d=d.Parent;}
@@ -258,6 +272,21 @@ partial class App {
  var items=new List<object>();foreach(var t in types){items.Add((cur.Filter==t?"✓  ":"    ")+L(t));items.Add((A)(()=>{cur.Filter=t;Mark(filterBtn,t!="All");Refresh(cur);}));}
  Menu(filterBtn,items.ToArray());}
  void Setup(){
+ EventManager.RegisterClassHandler(typeof(TextBox),ContextMenuService.ContextMenuOpeningEvent,new ContextMenuEventHandler((sender,e)=>{
+ var field=(TextBox)sender;
+ if(field.ContextMenu!=null)return;
+ e.Handled=true;
+ var menu=new ContextMenu{MinWidth=164,PlacementTarget=field};
+ Action<string,RoutedUICommand> command=(title,action)=>menu.Items.Add(new MenuItem{Header=title,Command=action,CommandTarget=field});
+ if(!field.IsReadOnly){
+ command(T("Undo","واگرد"),ApplicationCommands.Undo);command(T("Redo","بازگردانی"),ApplicationCommands.Redo);
+ command(T("Cut","برش"),ApplicationCommands.Cut);
+ }
+ command(T("Copy","کپی"),ApplicationCommands.Copy);
+ if(!field.IsReadOnly)command(L("Paste"),ApplicationCommands.Paste);
+ command(L("Select all    Ctrl+A"),ApplicationCommands.SelectAll);
+ menu.IsOpen=true;
+ }));
  var p=S("WindowButtons");Btn(p,"\uE921","","Minimize",()=>win.WindowState=WindowState.Minimized);
  A max=()=>win.WindowState=win.WindowState==WindowState.Maximized?WindowState.Normal:WindowState.Maximized;
  Btn(p,"\uE922","","Maximize",max);Btn(p,"\uE8BB","","Close",win.Close);
@@ -265,7 +294,7 @@ partial class App {
  Btn(S("AddTab"),"\uE710","","New tab  Ctrl+T",()=>NewTab(cur.Path));
  Get<DockPanel>("TabArea").SizeChanged+=(s,e)=>Get<ScrollViewer>("TabScroll").MaxWidth=Math.Max(60,e.NewSize.Width-48);
  Get<ScrollViewer>("TabScroll").PreviewMouseWheel+=(s,e)=>{var sc=(ScrollViewer)s;sc.ScrollToHorizontalOffset(sc.HorizontalOffset-e.Delta);e.Handled=true;};p=S("Navigation");Btn(p,"\uE72B","","Back  Alt+Left",()=>History(true));Btn(p,"\uE72A","","Forward  Alt+Right",()=>History(false));Btn(p,"\uE74A","","Up  Alt+Up",Up);Btn(p,"\uE72C","","Refresh sizes  F5",()=>ReloadSizes());
- p=S("Tools");var create=Btn(p,"\uE710","New","Create a folder or file",()=>{});create.Click+=(s,e)=>Menu(create,"New folder    Ctrl+Shift+N",(A)(()=>Create(true)),"Text file",(A)(()=>Create(false)));create.Background=Paint("#08735E");create.Foreground=Brushes.White;create.Padding=new Thickness(15,0,15,0);create.FontWeight=FontWeights.SemiBold;
+ p=S("Tools");var create=Btn(p,"\uE710","New","Create a folder or file",()=>{});create.Click+=(s,e)=>Menu(create,"New folder    Ctrl+Shift+N",(A)(()=>Create(true)),"Text file",(A)(()=>Create(false)),"Markdown",(A)(()=>Create(false,"README.md")),"Python",(A)(()=>Create(false,"main.py")),"JSON",(A)(()=>Create(false,"data.json")),"HTML",(A)(()=>Create(false,"index.html")));create.Background=Paint("#08735E");create.Foreground=Brushes.White;create.Padding=new Thickness(15,0,15,0);create.FontWeight=FontWeights.SemiBold;
  Btn(p,"\uE8C6","","Cut  Ctrl+X",()=>Copy(true));Btn(p,"\uE8C8","","Copy  Ctrl+C",()=>Copy(false));Btn(p,"\uE77F","","Paste  Ctrl+V",Paste);Btn(p,"\uE8AC","","Rename  F2",Rename);Btn(p,"\uE74D","","Recycle  Delete",Delete);
  p=S("Views");filterBtn=Btn(p,"\uE71C","Filter","Filter items",Filters);
  galleryBtn=Btn(p,"\uECA5","","Gallery / details   Ctrl+G",()=>Gallery(cur));splitBtn=Btn(p,"\uE89F","","Split view  F6",Split);previewBtn=Btn(p,"\uE8A1","","Inspector  Alt+P",TogglePreview);
@@ -282,7 +311,8 @@ partial class App {
  delay.Tick+=(s,e)=>{delay.Stop();cur.Search=q.Text;if(cur.Deep){cur.Deep=false;Load(cur);}else Refresh(cur);};
  q.KeyDown+=(s,e)=>{if(e.Key==Key.Enter){delay.Stop();cur.Search=q.Text;cur.Deep=q.Text!="";Load(cur);}if(e.Key==Key.Escape){q.Clear();cur.List.Focus();}};
  Get<Button>("Clear").Click+=(s,e)=>q.Clear();
- win.SizeChanged+=(s,e)=>Layout();win.PreviewKeyDown+=Keys;win.Closed+=(s,e)=>{foreach(var t in tabs){t.One.Stop();if(t.Two!=null)t.Two.Stop();}ResetPreview();};
+ win.SizeChanged+=(s,e)=>Layout();win.PreviewKeyDown+=Keys;
+ win.PreviewMouseDown+=(s,e)=>{if(e.ChangedButton==MouseButton.XButton1||e.ChangedButton==MouseButton.XButton2){e.Handled=true;Safe(()=>History(e.ChangedButton==MouseButton.XButton1));}};win.Closed+=(s,e)=>{foreach(var t in tabs){t.One.Stop();if(t.Two!=null)t.Two.Stop();}ResetPreview();};
  win.MouseDown+=(s,e)=>{if(e.ChangedButton==MouseButton.XButton1||e.ChangedButton==MouseButton.XButton2)Safe(()=>History(e.ChangedButton==MouseButton.XButton1));};
  }
  void TogglePreview(){info=!info;Layout();Preview();}

@@ -1,5 +1,28 @@
 ﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Talvori" Width="1310" Height="820" MinWidth="860" MinHeight="550" WindowStartupLocation="CenterScreen" Background="{DynamicResource Paper}" Foreground="{DynamicResource Ink}" FontFamily="Segoe UI" FontSize="13" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
 <Window.Resources>
+<Style TargetType="ContextMenu">
+ <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+ <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ContextMenu">
+ <Border Background="{DynamicResource Paper}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" CornerRadius="12" Padding="6">
+ <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><ItemsPresenter/></ScrollViewer>
+ </Border></ControlTemplate></Setter.Value></Setter>
+</Style>
+<Style TargetType="MenuItem">
+ <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+ <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="MenuItem">
+ <Border Name="item" Background="Transparent" CornerRadius="7" Padding="12,7">
+ <ContentPresenter ContentSource="Header" RecognizesAccessKey="True"/></Border>
+ <ControlTemplate.Triggers>
+ <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="item" Property="Background" Value="{DynamicResource Tint}"/><Setter Property="Foreground" Value="{DynamicResource Brand}"/></Trigger>
+ <Trigger Property="IsEnabled" Value="False"><Setter TargetName="item" Property="Opacity" Value=".5"/></Trigger>
+ </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+</Style>
+<Style TargetType="DataGridColumnHeader"><Setter Property="Background" Value="{DynamicResource Tint}"/><Setter Property="Foreground" Value="{DynamicResource Brand}"/><Setter Property="Padding" Value="10,4"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+<Style TargetType="DataGridCell"><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="BorderThickness" Value="0"/>
+ <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="DataGridCell"><Border Background="{TemplateBinding Background}" Padding="9,0"><ContentPresenter VerticalAlignment="Center"/></Border></ControlTemplate></Setter.Value></Setter>
+ <Style.Triggers><Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="{DynamicResource Tint}"/><Setter Property="Foreground" Value="{DynamicResource Brand}"/></Trigger></Style.Triggers>
+</Style>
+
 <SolidColorBrush x:Key="Ink" Color="#142F2D"/><SolidColorBrush x:Key="Muted" Color="#566E69"/><SolidColorBrush x:Key="Paper" Color="#FFFFFF"/><SolidColorBrush x:Key="Rail" Color="#EEF4F1"/><SolidColorBrush x:Key="Edge" Color="#DCE8E3"/><SolidColorBrush x:Key="Tint" Color="#D6F4E8"/><SolidColorBrush x:Key="Brand" Color="#08735E"/>
 <Style TargetType="TextBlock"><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="TextTrimming" Value="CharacterEllipsis"/></Style>
 <Style TargetType="Button">
@@ -9,12 +32,21 @@
 <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Opacity" Value=".72"/><Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource Muted}"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="Surface" Property="Opacity" Value=".65"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".35"/></Trigger></ControlTemplate.Triggers>
 </ControlTemplate></Setter.Value></Setter>
 </Style>
-<Style TargetType="TextBox"><Setter Property="Background" Value="{DynamicResource Paper}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="BorderBrush" Value="{DynamicResource Edge}"/><Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="Padding" Value="6,3"/><Setter Property="CaretBrush" Value="{DynamicResource Brand}"/></Style>
+<Style TargetType="TextBox">
+<Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox">
+<Border Name="box" CornerRadius="7" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" SnapsToDevicePixels="True">
+<ScrollViewer Name="PART_ContentHost" Focusable="False"/>
+</Border>
+<ControlTemplate.Triggers><Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="box" Property="BorderBrush" Value="{DynamicResource Brand}"/></Trigger></ControlTemplate.Triggers>
+</ControlTemplate></Setter.Value></Setter><Setter Property="Background" Value="{DynamicResource Paper}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="BorderBrush" Value="{DynamicResource Edge}"/><Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="Padding" Value="6,3"/><Setter Property="CaretBrush" Value="{DynamicResource Brand}"/></Style>
 <Style x:Key="Section" TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource Muted}"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="11"/><Setter Property="Margin" Value="11,18,0,7"/></Style>
 <Style TargetType="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
 <Border x:Name="body" Margin="6,1" Padding="10,0" CornerRadius="7" Background="Transparent"><ContentPresenter/></Border>
 <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="body" Property="Background" Value="{DynamicResource Rail}"/></Trigger><Trigger Property="IsSelected" Value="True"><Setter TargetName="body" Property="Background" Value="{DynamicResource Tint}"/></Trigger></ControlTemplate.Triggers>
 </ControlTemplate></Setter.Value></Setter></Style>
+<DataTemplate x:Key="FolderChoice">
+<DockPanel Margin="9,6" ToolTip="{Binding Path}"><TextBlock FontFamily="Segoe Fluent Icons" Foreground="{DynamicResource Brand}" Text="&#xE8B7;" Margin="0,0,9,0"/><TextBlock Text="{Binding Name}"/></DockPanel>
+</DataTemplate>
 <DataTemplate x:Key="Row">
 <Grid Height="{DynamicResource RowHeight}" ToolTip="{Binding Hint}">
 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="107"/><ColumnDefinition Width="{Binding DateWidth}"/></Grid.ColumnDefinitions>

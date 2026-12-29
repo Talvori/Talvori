@@ -1,8 +1,14 @@
-﻿![Talvori](https://raw.githubusercontent.com/Talvori/Talvori/v1.1.0/media/banner.png)
+﻿![Talvori](https://raw.githubusercontent.com/Talvori/Talvori/v1.2.0/media/banner.png)
 
 **Windows x64** · [Website](https://talvori.github.io/) · [راهنمای فارسی](https://talvori.github.io/guide.html#fa)
 
 ## English
+
+### New in 1.2
+
+Select several items and press F2 to preview numbered names while keeping extensions. Right-click to copy or move to a folder. Search with *.py, file?.txt or modified:2026-12-29. Ctrl+I inverts selection. Ctrl+Shift+T reopens the active folder of a closed tab.
+
+New themed menus, folder picker, properties summary and dialog title bars. Drive meters show used space. Type sorting is available in Settings. Windows still handles Recycle Bin, Open With, advanced properties and shell conflicts.
 
 - Studio adds find and replace, F3, zoom, wrapping, text direction and cursor position for text and code files.
 - Image thumbnails now work in both views. Folded-page icons distinguish Python, Markdown and other extensions.
@@ -15,6 +21,12 @@ Choose **Setup** for a per-user install or extract the **Portable** ZIP and run 
 - Packages are unsigned. Compare your download with SHA256SUMS.txt. Some advanced dialogs are English only.
 
 ## فارسی
+
+### تغییرات نسخهٔ ۱.۲
+
+برای پیش‌نمایش تغییر نام شماره‌دار با حفظ پسوند، چند مورد را انتخاب کنید و F2 بزنید. با راست‌کلیک مقصد کپی یا انتقال را انتخاب کنید. در جست‌وجو از *.py یا file?.txt یا modified:2026-12-29 استفاده کنید. Ctrl+I انتخاب را وارونه می‌کند و Ctrl+Shift+T پوشهٔ فعال زبانهٔ بسته‌شده را باز می‌کند.
+
+منوها، انتخاب پوشه، خلاصهٔ مشخصات و نوار عنوان پنجره‌ها با پوستهٔ برنامه هماهنگ شده‌اند. میزان مصرف درایوها در نوار کناری و مرتب‌سازی بر اساس نوع در تنظیمات در دسترس‌اند. سطل بازیافت، انتخاب برنامه، ویژگی‌های پیشرفته و تداخل فایل‌ها همچنان به ویندوز سپرده می‌شوند.
 
 - جست‌وجو و جایگزینی، بزرگ‌نمایی، جهت متن، شکستن خطوط و نمایش موقعیت مکان‌نما در ویرایشگر متن و کد
 - نمایش بندانگشتی تصاویر در هر دو نما و آیکون‌های اختصاصی برای پایتون، مارک‌داون و پسوندهای دیگر

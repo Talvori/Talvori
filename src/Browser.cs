@@ -52,6 +52,18 @@ partial class App {
  l.Drop+=(s,e)=>{var data=e.Data.GetData(DataFormats.FileDrop) as string[];if(data!=null){var r=hit(e.OriginalSource as DependencyObject);string to=r!=null&&r.Dir?r.Path:p.Path;bool move=(Keyboard.Modifiers&ModifierKeys.Shift)!=0;e.Effects=move?DragDropEffects.Move:DragDropEffects.Copy;e.Handled=true;Safe(()=>Transfer(data,to,move));}};
  return p;
  }
+ static bool WildcardName(string name,string pattern){
+ if(pattern=="*.*")return true;
+ int i=0,j=0,star=-1,retry=0;
+ while(i<name.Length){
+ if(j<pattern.Length&&(pattern[j]=='?'||name[i]==pattern[j])){i++;j++;}
+ else if(j<pattern.Length&&pattern[j]=='*'){star=j++;retry=i;}
+ else if(star>=0){i=++retry;j=star+1;}
+ else return false;
+ }
+ while(j<pattern.Length&&pattern[j]=='*')j++;
+ return j==pattern.Length;
+ }
  bool Match(Entry f,string q){
  foreach(var term in q.Split(new[]{' '},StringSplitOptions.RemoveEmptyEntries)){
  string x=term.ToLowerInvariant();
@@ -63,6 +75,14 @@ partial class App {
  n*=Math.Pow(1024,m.Groups[2].Value==""?0:"kmgt".IndexOf(m.Groups[2].Value)+1);
  if(f.Bytes<0||(x[0]=='>'?f.Bytes<=n:f.Bytes>=n))return false;}
  else if(x.StartsWith("-")&&x.Length>1){if(f.Name.IndexOf(x.Substring(1),StringComparison.OrdinalIgnoreCase)>=0)return false;}
+ else if(x.StartsWith("modified:")){
+ DateTime day;
+ if(!DateTime.TryParseExact(x.Substring(9),"yyyy-MM-dd",CultureInfo.InvariantCulture,DateTimeStyles.None,out day)||f.Time.Date!=day.Date)return false;
+ }
+ else if(x.StartsWith("kind:")){if(!f.Kind.StartsWith(x.Substring(5),StringComparison.OrdinalIgnoreCase))return false;}
+ else if(x.Contains("*")||x.Contains("?")){
+ if(!WildcardName(f.Name.ToLowerInvariant(),x))return false;
+ }
  else if(f.Name.IndexOf(x,StringComparison.OrdinalIgnoreCase)<0)return false;
  }return true;}
  [DllImport("shlwapi.dll",CharSet=CharSet.Unicode)]static extern int StrCmpLogicalW(string s,string t);
@@ -104,7 +124,7 @@ partial class App {
  } void Refresh(Pane p){
  var sel=p.Selection;var items=p.All.Where(f=>Match(f,p.Search)).Where(f=>{
  switch(p.Filter){case "All":return true;case "Today":return f.Time.Date==DateTime.Today;case "Last 7 days":return f.Time>=DateTime.Now.AddDays(-7);case "Over 100 MiB":return f.Bytes>104857600;case "Over 1 GiB":return f.Bytes>1073741824;case "Empty":return f.Bytes==0;default:return f.Kind==p.Filter;}}).ToList();
- items.Sort((x,y)=>{if((On("folders")||p.Sort=="Name")&&x.Dir!=y.Dir)return x.Dir?-1:1;int k=p.Sort=="Size"?x.Bytes.CompareTo(y.Bytes):p.Sort=="Modified"?x.Time.CompareTo(y.Time):0;if(k==0)k=StrCmpLogicalW(x.Name,y.Name);return p.Desc?-k:k;});
+ items.Sort((x,y)=>{if((On("folders")||p.Sort=="Name")&&x.Dir!=y.Dir)return x.Dir?-1:1;int k=p.Sort=="Type"?StringComparer.OrdinalIgnoreCase.Compare(x.Ext,y.Ext):p.Sort=="Size"?x.Bytes.CompareTo(y.Bytes):p.Sort=="Modified"?x.Time.CompareTo(y.Time):0;if(k==0)k=StrCmpLogicalW(x.Name,y.Name);return p.Desc?-k:k;});
  p.Name.Content=L("Name")+Arrow(p,"Name");p.Size.Content=L("Size")+Arrow(p,"Size");p.Date.Content=L("Modified")+Arrow(p,"Modified");
  p.Empty.Text=items.Count>0?"":p.Busy?"Searching…":p.Errors>0?"Some items were inaccessible":p.Filter!="All"||p.Search!=""?"No matches":"This folder is empty";
  p.Empty.Text=L(p.Empty.Text);var view=Child<ScrollViewer>(p.List);double offset=view==null?0:view.VerticalOffset;
