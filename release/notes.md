@@ -1,0 +1,21 @@
+﻿![Talvori](https://raw.githubusercontent.com/Talvori/Talvori/v1.0.0/media/banner.png)
+
+**Windows x64** · [Website](https://talvori.github.io/) · [راهنمای فارسی](https://talvori.github.io/guide.html#fa)
+
+## English
+
+Choose **Setup** for a per-user install or extract the **Portable** ZIP and run Talvori.exe. Both editions save preferences locally. Windows 10 or 11 and .NET Framework 4.8 are required. WebView2 enables HTML preview.
+
+- Browse folders in tabs or split view and see which items use the most space.
+- Compare folders, locate duplicates and preview PDFs, text and media.
+- Use Ctrl + , to customize the theme, language, startup, sorting, scans and previews. Restart to apply the interface language.
+- Packages are unsigned. Compare your download with SHA256SUMS.txt. Some advanced dialogs are English only.
+
+## فارسی
+
+برای نصب در حساب فعلی فایل **Setup** را بگیرید. برای اجرای بدون نصب، بستهٔ **Portable** را کامل استخراج و Talvori.exe را اجرا کنید. هر دو نسخه تنظیمات را روی رایانه ذخیره می‌کنند. ویندوز ۱۰ یا ۱۱ نسخهٔ ۶۴ بیتی و ‎.NET Framework 4.8 لازم است. نمایش HTML به WebView2 نیاز دارد.
+
+- پوشه‌ها را در چند زبانه یا دو پنل مرور کنید و پرحجم‌ترین موارد را ببینید.
+- پوشه‌ها را مقایسه کنید، موارد تکراری را بیابید و فایل‌ها را پیش‌نمایش کنید.
+- با چرخ‌دنده یا Ctrl + , زبان، ظاهر، شروع، ترتیب، اسکن و پیش‌نمایش را تنظیم کنید. برای تغییر زبان برنامه را دوباره اجرا کنید.
+- بعضی پنجره‌های پیشرفته انگلیسی‌اند. بسته‌ها امضای دیجیتال ندارند. هش دانلود را با SHA256SUMS.txt مقایسه کنید.
