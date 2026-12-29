@@ -28,8 +28,8 @@ using Forms=System.Windows.Forms;
 [assembly:System.Reflection.AssemblyProduct("Talvori")]
 [assembly:System.Reflection.AssemblyCompany("Talvori")]
 [assembly:System.Reflection.AssemblyCopyright("© 2026 Talvori")]
-[assembly:System.Reflection.AssemblyVersion("1.2.0.0")]
-[assembly:System.Reflection.AssemblyFileVersion("1.2.0.0")]
+[assembly:System.Reflection.AssemblyVersion("1.3.0.0")]
+[assembly:System.Reflection.AssemblyFileVersion("1.3.0.0")]
 partial class Entry:INotifyPropertyChanged {
  public BitmapSource Thumb{get;set;} public string Path,Ext; public bool Dir,Link,Hidden,Partial;  public long Bytes=-1,Files; public DateTime Time; public double Share; public int Width=132;public string Note="";
  public string Name {get;set;}
@@ -201,7 +201,7 @@ partial class App {
  var folders=new[]{Environment.SpecialFolder.DesktopDirectory,Environment.SpecialFolder.MyDocuments,Environment.SpecialFolder.MyPictures,Environment.SpecialFolder.MyMusic,Environment.SpecialFolder.MyVideos};
  string[] names={"Desktop","Documents","Pictures","Music","Videos"},icons={"\uE7F4","\uE8A5","\uEB9F","\uE8D6","\uE714"};
  for(int i=0;i<folders.Length;i++){if(i==1)add(places,"\uE896","Downloads",P.Combine(home,"Downloads"));add(places,icons[i],names[i],Environment.GetFolderPath(folders[i]));}
- Btn(places,"\uE74D","Recycle Bin","Open Windows Recycle Bin",()=>Process.Start("explorer.exe","shell:RecycleBinFolder")).HorizontalContentAlignment=HorizontalAlignment.Left;
+ Btn(places,"\uE74D","Recycle Bin","Recycle Bin",Recycle).HorizontalContentAlignment=HorizontalAlignment.Left;
  var drives=S("Drives");drives.Children.Clear();foreach(var d in DriveInfo.GetDrives()){
  string path=d.Name;string label="Drive ("+path.Substring(0,2)+")";
  try{if(d.DriveType==DriveType.Fixed&&d.IsReady){label=(d.VolumeLabel==""?"Local Disk":d.VolumeLabel)+" ("+path.Substring(0,2)+")";}}catch{}

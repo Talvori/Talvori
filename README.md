@@ -6,13 +6,15 @@
 
 A Windows file manager with folder sizes in the file list. Compare two directories, preview a document and find duplicate files without leaving your workspace.
 
-**[Download the x64 installer](https://github.com/Talvori/Talvori/releases/download/v1.2.0/Talvori-1.2.0-Setup-x64.exe)** · [Portable ZIP](https://github.com/Talvori/Talvori/releases/download/v1.2.0/Talvori-1.2.0-Portable-x64.zip) · [SHA-256](https://github.com/Talvori/Talvori/releases/download/v1.2.0/SHA256SUMS.txt)
+**[Download the x64 installer](https://github.com/Talvori/Talvori/releases/download/v1.3.0/Talvori-1.3.0-Setup-x64.exe)** · [Portable ZIP](https://github.com/Talvori/Talvori/releases/download/v1.3.0/Talvori-1.3.0-Portable-x64.zip) · [SHA-256](https://github.com/Talvori/Talvori/releases/download/v1.3.0/SHA256SUMS.txt)
 
 Windows 10/11 x64 with .NET Framework 4.8. HTML rendering needs the Microsoft Edge WebView2 Runtime. Packages are unsigned. Install for the current user or extract the entire ZIP and run `Talvori.exe`. Both builds store preferences and pinned folders in `%LOCALAPPDATA%\OrbitExplorer`.
 
 ![Folder sizes and inspector](media/light.png)
 
 ## Try it
+
+Use the sidebar Recycle Bin to filter deleted items, restore a selection or empty the entire bin. Right-click a file for Open With, permissions, attributes, shortcuts and SHA-256. Open With applies once. Permission changes use your current account. When names collide, keep both or skip. Replace is offered for individual regular files. Existing folders are kept separate.
 
 | Action | Shortcut |
 | --- | --- |
@@ -40,6 +42,8 @@ Choose a theme, accent, density, startup folder, sort order, search delay, scan 
 ## Build and test
 
 On x64 Windows with .NET Framework 4.8 and Windows metadata installed, run `src\build.cmd` from the repository root. The executable, guide, notice and WebView2 SDK dependencies are written to `dist`. Build the installer with Inno Setup 6.5+ using `ISCC release\setup.iss`.
+
+The shell integration test `tests/shell.ps1` recycles and restores a unique temporary file and tests conflict choices on temporary copies.
 
 Run these scripts individually in PowerShell 7 on an interactive Windows desktop after building. They create sample files under the temporary directory.
 

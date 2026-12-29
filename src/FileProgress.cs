@@ -94,12 +94,12 @@ public class TalvoriProgress:ITalvoriProgress {
    name=Marshal.PtrToStringUni(value);
   }catch(COMException){}finally{Marshal.FreeCoTaskMem(value);Marshal.FreeCoTaskMem(id);}
  }
- internal void Run(IntPtr owner,string[] paths,string dest,bool move,bool same){
+ internal void Run(IntPtr owner,string[] paths,string dest,bool move,bool same,bool replace=false){
   var op=(ITalvoriOperation)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("3AD05575-8857-4850-9277-11B85BDB8E09")));
   IntPtr folder=IntPtr.Zero;
   try{
    op.SetOwnerWindow(owner);
-   op.SetOperationFlags(0x40u|0x8000u|(same?8u:0u));
+   op.SetOperationFlags(0x40u|0x8000u|(same?8u:0u)|(replace?0x10u:0u));
    op.SetProgressDialog(this);
    if(dest!=null)folder=Item(dest);
    foreach(string file in paths){
@@ -120,7 +120,7 @@ public class TalvoriProgress:ITalvoriProgress {
 }
 
 partial class App{
- void ProgressWindow(string[] paths,string dest,bool move,bool same){
+ bool ProgressWindow(string[] paths,string dest,bool move,bool same,bool replace=false){
   string title=L(dest==null?"Deleting":move?"Moving":"Copying");
   var state=new TalvoriProgress{name=Path.GetFileName(paths[0])};
   var w=new Window{Owner=win,Title=title,Width=493,WindowStartupLocation=WindowStartupLocation.CenterOwner,
@@ -189,7 +189,7 @@ partial class App{
   w.Loaded+=(s,e)=>{
    var owner=new System.Windows.Interop.WindowInteropHelper(w).Handle;
    var thread=new Thread(()=>{
-    try{state.Run(owner,paths,dest,move,same);}
+    try{state.Run(owner,paths,dest,move,same,replace);}
     catch(Exception ex){failure=ex;}
     finally{w.Dispatcher.BeginInvoke(new Action(()=>{finished=true;timer.Stop();w.Close();}));}
    });
@@ -198,6 +198,7 @@ partial class App{
   w.ShowDialog();
   if(failure!=null&&!(state.cancelled&&failure.HResult==unchecked((int)0x800704C7)))throw failure;
   if(state.aborted&&!state.cancelled)Dialog(win,"Operation incomplete","Some items were skipped or the operation was cancelled.","OK",null);
+  return !state.cancelled&&!state.aborted;
  }
 }
 

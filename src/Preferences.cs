@@ -117,7 +117,7 @@ partial class App {
      check("source","Open HTML as source first","شروع پیش‌نمایش HTML با کد منبع");check("nothumb","Disable image thumbnails","غیرفعال کردن بندانگشتی تصاویر");
      CheckWidth(body,tr("Reset inspector width","بازنشانی عرض جزئیات"),resetWidth,v=>resetWidth=v);break;
     default:
-     hint("Talvori   1.2.0   ·   Windows x64\n© 2026 Talvori");
+     hint("Talvori   1.3.0   ·   Windows x64\n© 2026 Talvori");
      hint(tr("Settings and pins are stored on this PC.","تنظیمات و پوشه‌های سنجاق‌شده روی همین رایانه ذخیره می‌شوند."));
      Btn(body,"\uE82D",tr("Open guide","راهنمای برنامه"),"F1",Guide);break;
    }

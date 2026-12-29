@@ -7,6 +7,8 @@
 /tests/*
 !/tests/smoke.ps1
 !/tests/Smoke.cs
+!/tests/ShellTest.cs
+!/tests/shell.ps1
 !/tests/transfer.ps1
 !/tests/TransferTest.cs
 !/tests/page.ps1
