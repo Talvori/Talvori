@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.IO;
 using System.Threading.Tasks;
@@ -9,6 +9,22 @@ partial class App{
  async void Smoke(){
   try{
    await Task.Delay(1200);
+   var photo=cur.All.First(x=>x.Ext==".png");
+   if(photo.Thumb==null||photo.FileVis!=Visibility.Collapsed)throw new Exception("list thumbnail");
+   Gallery(cur);await Task.Delay(250);
+   if(!cur.Tiles||photo.FileVis!=Visibility.Collapsed)throw new Exception("gallery thumbnail");
+   Gallery(cur);
+   var python=cur.All.First(x=>x.Ext==".py");
+   if(python.Badge==cur.All.First(x=>x.Ext==".md").Badge)throw new Exception("file badges");
+   bool opened=false;
+   var pending=win.Dispatcher.BeginInvoke(new Action(()=>{
+    var studio=win.OwnedWindows.Cast<Window>().First(w=>w.Title.Contains("Studio"));
+    studio.UpdateLayout();
+    opened=Child<TextBox>(((DockPanel)studio.Content).Children[4]).Text.Contains("print(42)");
+    studio.Close();
+   }),System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+   Edit(python);
+   if(!opened)throw new Exception("editor");
    var folder=cur.All.First(x=>x.Name=="Custom");
    var plain=cur.All.First(x=>x.Name=="Plain");
    

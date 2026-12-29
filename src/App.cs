@@ -28,8 +28,8 @@ using Forms=System.Windows.Forms;
 [assembly:System.Reflection.AssemblyProduct("Talvori")]
 [assembly:System.Reflection.AssemblyCompany("Talvori")]
 [assembly:System.Reflection.AssemblyCopyright("© 2026 Talvori")]
-[assembly:System.Reflection.AssemblyVersion("1.0.0.0")]
-[assembly:System.Reflection.AssemblyFileVersion("1.0.0.0")]
+[assembly:System.Reflection.AssemblyVersion("1.1.0.0")]
+[assembly:System.Reflection.AssemblyFileVersion("1.1.0.0")]
 partial class Entry:INotifyPropertyChanged {
  public BitmapSource Thumb{get;set;} public string Path,Ext; public bool Dir,Link,Hidden,Partial;  public long Bytes=-1,Files; public DateTime Time; public double Share; public int Width=132;public string Note="";
  public string Name {get;set;}
@@ -48,9 +48,77 @@ partial class Entry:INotifyPropertyChanged {
  if(In(".pdf .doc .docx .pptx .xlsx .txt .md .rtf .csv .odt"))return "Documents";return "Other";}}
  public bool In(string set){return Ext.Length>1&&(" "+set+" ").Contains(" "+Ext+" ");}
  public string Color{get{switch(Kind){case "Images":return "#D37840";case "Videos":return "#9B63DB";case "Audio":return "#E06394";case "Archives":return "#D99136";case "Documents":return Ext==".pdf"?"#E75C58":"#4785DB";case "Applications":return "#6472DC";default:return "#8391AA";}}}
+
+ internal bool ThumbPending,ThumbFailed;
+ static readonly Dictionary<string,string> badges=new Dictionary<string,string>{
+ {".py","35689BPy"},
+ {".pyw","35689BPy"},
+ {".md","33465DM↓"},
+ {".markdown","33465DM↓"},
+ {".js","AD7311JS"},
+ {".mjs","AD7311JS"},
+ {".cjs","AD7311JS"},
+ {".ts","2472BCTS"},
+ {".tsx","087E97⚛"},
+ {".jsx","087E97⚛"},
+ {".json","946125{ }"},
+ {".jsonc","946125{ }"},
+ {".html","D55128</>"},
+ {".htm","D55128</>"},
+ {".css","6640BE#"},
+ {".scss","6640BE#"},
+ {".sass","6640BE#"},
+ {".xml","008679<>"},
+ {".xaml","008679<>"},
+ {".svg","008679<>"},
+ {".cs","7044B8C#"},
+ {".cpp","204E92C++"},
+ {".hpp","204E92C++"},
+ {".rs","AE4125Rs"},
+ {".go","087E97Go"},
+ {".java","BF4336Jv"},
+ {".rb","B32846Rb"},
+ {".php","6569ABphp"},
+ {".ps1","245EAD>_"},
+ {".psm1","245EAD>_"},
+ {".sh","37455A$_"},
+ {".bash","37455A$_"},
+ {".bat","37455A$_"},
+ {".cmd","37455A$_"},
+ {".sql","157C91DB"},
+ {".db","157C91DB"},
+ {".sqlite","157C91DB"},
+ {".yaml","586280⚙"},
+ {".yml","586280⚙"},
+ {".toml","586280⚙"},
+ {".ini","586280⚙"},
+ {".config","586280⚙"},
+ {".env","586280⚙"},
+ {".pdf","CE343DPDF"},
+ {".doc","245BB7W"},
+ {".docx","245BB7W"},
+ {".xls","16754DX"},
+ {".xlsx","16754DX"},
+ {".ppt","C74728P"},
+ {".pptx","C74728P"},
+ {".csv","098368▦"},
+ {".tsv","098368▦"},
+ {".txt","526580TXT"},
+ {".zip","A76514ZIP"},
+ {".rar","A76514RAR"},
+ {".7z","A765147Z"},
+ {".gz","A76514GZ"},
+ {".tar","A76514TAR"},
+ };
+ public string Badge{get{
+ string v;if(badges.TryGetValue(Ext,out v))return v.Substring(6);
+ if(Ext.Length<2)return "•";
+ return Ext.Substring(1,Math.Min(4,Ext.Length-1)).ToUpperInvariant();
+ }}
+ public string BadgeColor{get{string v;return badges.TryGetValue(Ext,out v)?"#"+v.Substring(0,6):Color;}}
  public string Glyph{get{switch(Kind){case "Images":return "\uEB9F";case "Videos":return "\uE714";case "Audio":return "\uE8D6";case "Archives":return "\uE7B8";case "Applications":return "\uECAA";default:return "\uE8A5";}}}
  public Visibility FolderVis{get{return Dir&&FolderIcon==null?Visibility.Visible:Visibility.Collapsed;}}
- public Visibility FileVis{get{return Dir?Visibility.Collapsed:Visibility.Visible;}}
+ public Visibility FileVis{get{return Dir||Thumb!=null?Visibility.Collapsed:Visibility.Visible;}}
  public double Alpha{get{return Hidden?.56:1;}}
  public string Size{get{return Bytes<0?(Link?"Link":"…"):(Partial?"≥ ":"")+App.Size(Bytes);}}
  public string Modified{get{return Time.ToString("MMM d, yyyy",CultureInfo.InvariantCulture);}}

@@ -114,10 +114,10 @@ partial class App {
      hint(tr("F5 recalculates folder sizes. Choose one scan for slower disks. Linked folders are skipped.","F5 حجم پوشه‌ها را دوباره محاسبه می‌کند. برای دیسک کند یک اسکن انتخاب کنید. پیوندهای پوشه دنبال نمی‌شوند."));break;
     case 4:
      list("volume","Initial volume","صدای اولیه","45%|0%|10%|25%|50%|75%|100%","۴۵٪|۰٪|۱۰٪|۲۵٪|۵۰٪|۷۵٪|۱۰۰٪");
-     check("source","Open HTML as source first","شروع پیش‌نمایش HTML با کد منبع");check("nothumb","Skip gallery thumbnails","غیرفعال کردن بندانگشتی‌های گالری");
+     check("source","Open HTML as source first","شروع پیش‌نمایش HTML با کد منبع");check("nothumb","Disable image thumbnails","غیرفعال کردن بندانگشتی تصاویر");
      CheckWidth(body,tr("Reset inspector width","بازنشانی عرض جزئیات"),resetWidth,v=>resetWidth=v);break;
     default:
-     hint("Talvori   1.0.0   ·   Windows x64\n© 2026 Talvori");
+     hint("Talvori   1.1.0   ·   Windows x64\n© 2026 Talvori");
      hint(tr("Settings and pins are stored on this PC.","تنظیمات و پوشه‌های سنجاق‌شده روی همین رایانه ذخیره می‌شوند."));
      Btn(body,"\uE82D",tr("Open guide","راهنمای برنامه"),"F1",Guide);break;
    }

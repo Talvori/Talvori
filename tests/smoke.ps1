@@ -1,6 +1,9 @@
 ﻿Set-Location "$PSScriptRoot\..\src"
 $root=Join-Path $env:TEMP ("TalvoriSmoke"+[guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Path "$root\Custom","$root\Plain" | Out-Null
+Copy-Item mark.png "$root/sample.png"
+"print(42)" | Set-Content "$root/sample.py"
+"# Demo" | Set-Content "$root/sample.md"
 Copy-Item Talvori.ico "$root\Custom"
 "[.ShellClassInfo]","IconResource=Talvori.ico,0" | Set-Content "$root\Custom\desktop.ini" -Encoding ascii
 attrib +s +h "$root\Custom\desktop.ini"
@@ -12,5 +15,5 @@ $s|Set-Content ../tests/SmokeApp.cs -Encoding utf8BOM
 & ../tests/smoke.cmd
 if($LASTEXITCODE -eq 0){
  $p=Start-Process ../tests/smoke.exe -ArgumentList ('"'+$root+'"') -PassThru -WindowStyle Hidden
- if($p.WaitForExit(37000)){Get-Content ../tests/smoke.txt}else{"timeout"}
+ if($p.WaitForExit(48000)){Get-Content ../tests/smoke.txt}else{"timeout"}
 }

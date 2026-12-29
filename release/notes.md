@@ -1,8 +1,11 @@
-﻿![Talvori](https://raw.githubusercontent.com/Talvori/Talvori/v1.0.0/media/banner.png)
+﻿![Talvori](https://raw.githubusercontent.com/Talvori/Talvori/v1.1.0/media/banner.png)
 
 **Windows x64** · [Website](https://talvori.github.io/) · [راهنمای فارسی](https://talvori.github.io/guide.html#fa)
 
 ## English
+
+- Studio adds find and replace, F3, zoom, wrapping, text direction and cursor position for text and code files.
+- Image thumbnails now work in both views. Folded-page icons distinguish Python, Markdown and other extensions.
 
 Choose **Setup** for a per-user install or extract the **Portable** ZIP and run Talvori.exe. Both editions save preferences locally. Windows 10 or 11 and .NET Framework 4.8 are required. WebView2 enables HTML preview.
 
@@ -12,6 +15,9 @@ Choose **Setup** for a per-user install or extract the **Portable** ZIP and run 
 - Packages are unsigned. Compare your download with SHA256SUMS.txt. Some advanced dialogs are English only.
 
 ## فارسی
+
+- جست‌وجو و جایگزینی، بزرگ‌نمایی، جهت متن، شکستن خطوط و نمایش موقعیت مکان‌نما در ویرایشگر متن و کد
+- نمایش بندانگشتی تصاویر در هر دو نما و آیکون‌های اختصاصی برای پایتون، مارک‌داون و پسوندهای دیگر
 
 برای نصب در حساب فعلی فایل **Setup** را بگیرید. برای اجرای بدون نصب، بستهٔ **Portable** را کامل استخراج و Talvori.exe را اجرا کنید. هر دو نسخه تنظیمات را روی رایانه ذخیره می‌کنند. ویندوز ۱۰ یا ۱۱ نسخهٔ ۶۴ بیتی و ‎.NET Framework 4.8 لازم است. نمایش HTML به WebView2 نیاز دارد.
 

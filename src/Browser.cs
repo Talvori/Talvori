@@ -35,6 +35,7 @@ partial class App {
  p.Date=col("Modified");p.Date.Width=132;p.Size=col("Size");p.Size.Width=107;p.Name=col("Name");
  foreach(var c in new[]{p.Date,p.Size}){DockPanel.SetDock(c,Dock.Right);head.Children.Add(c);}head.Children.Add(p.Name);
  var l=p.List=new ListBox{Background=Brushes.Transparent,BorderThickness=new Thickness(0),SelectionMode=SelectionMode.Extended,ItemTemplate=(DataTemplate)win.Resources["Row"],AllowDrop=true};
+ l.AddHandler(ScrollViewer.ScrollChangedEvent,new ScrollChangedEventHandler((sender,args)=>{if(!p.Tiles&&p.Work!=null)Thumbs(p);}));
  ScrollViewer.SetHorizontalScrollBarVisibility(l,ScrollBarVisibility.Disabled);VirtualizingPanel.SetScrollUnit(l,ScrollUnit.Pixel);VirtualizingPanel.SetVirtualizationMode(l,VirtualizationMode.Recycling);
  dock.Children.Add(l);p.Empty=Text("",14,"Muted");p.Empty.IsHitTestVisible=false;p.Empty.HorizontalAlignment=HorizontalAlignment.Center;p.Empty.VerticalAlignment=VerticalAlignment.Center;p.Frame.Children.Add(p.Empty);
  p.Frame.PreviewMouseDown+=(s,e)=>{if(cur!=p)Focus(p);};
@@ -71,15 +72,36 @@ partial class App {
  p.List.ItemsPanel=(ItemsPanelTemplate)win.Resources[p.Tiles?"Tiles":"Rows"];
  ScrollViewer.SetCanContentScroll(p.List,!p.Tiles);
  p.List.ItemTemplate=(DataTemplate)win.Resources[p.Tiles?"Tile":"Row"];
- Mark(galleryBtn,p.Tiles);if(p.Tiles)Thumbs(p);Fade(p.List);}
+ Mark(galleryBtn,p.Tiles);Thumbs(p);Fade(p.List);}
  static SemaphoreSlim images=new SemaphoreSlim(2);
  async void Thumbs(Pane p){
+ if(On("nothumb")||p.Work==null)return;
  var ct=p.Work.Token;
- foreach(var f in p.List.Items.Cast<Entry>().Where(x=>x.Kind=="Images"&&!x.Link&&x.Thumb==null).ToArray()){
- if(On("nothumb")||!p.Tiles||ct.IsCancellationRequested)return;
- try{await images.WaitAsync(ct);try{f.Thumb=await Task.Run(()=>{using(var stream=F.OpenRead(f.Path)){
- var b=new BitmapImage();b.BeginInit();b.CacheOption=BitmapCacheOption.OnLoad;b.DecodePixelWidth=190;b.StreamSource=stream;b.EndInit();b.Freeze();return b;}},ct);f.Changed();}finally{images.Release();}}catch(OperationCanceledException){return;}catch{}
- }} void Refresh(Pane p){
+ var view=Child<ScrollViewer>(p.List);
+ int first=p.Tiles||view==null?0:Math.Max(0,(int)(view.VerticalOffset/(On("compact")?36:48))-8);
+ int end=p.Tiles?p.List.Items.Count:Math.Min(p.List.Items.Count,first+24+(int)(p.List.ActualHeight/36));
+ for(int i=first;i<end&&i<p.List.Items.Count;i++){
+ if(ct.IsCancellationRequested||On("nothumb"))return;
+ var f=(Entry)p.List.Items[i];
+ if(f.ThumbPending||f.ThumbFailed||f.Thumb!=null||f.Link||f.Kind!="Images")continue;
+ f.ThumbPending=true;
+ try{
+ await images.WaitAsync(ct);
+ try{
+ var thumb=await Task.Run(()=>{using(var stream=F.OpenRead(f.Path)){
+ var frame=BitmapFrame.Create(stream,BitmapCreateOptions.DelayCreation,BitmapCacheOption.None);
+ int width=frame.PixelWidth,height=frame.PixelHeight;
+ stream.Position=0;
+ var b=new BitmapImage();b.BeginInit();b.CacheOption=BitmapCacheOption.OnLoad;
+ if(width>=height)b.DecodePixelWidth=Math.Min(width,190);else b.DecodePixelHeight=Math.Min(height,190);
+ b.StreamSource=stream;b.EndInit();b.Freeze();return b;}},ct);
+ if(ct.IsCancellationRequested)return;
+ f.Thumb=thumb;f.Changed();
+ }finally{images.Release();}
+ }catch(OperationCanceledException){return;}catch{f.ThumbFailed=true;}
+ finally{f.ThumbPending=false;}
+ }
+ } void Refresh(Pane p){
  var sel=p.Selection;var items=p.All.Where(f=>Match(f,p.Search)).Where(f=>{
  switch(p.Filter){case "All":return true;case "Today":return f.Time.Date==DateTime.Today;case "Last 7 days":return f.Time>=DateTime.Now.AddDays(-7);case "Over 100 MiB":return f.Bytes>104857600;case "Over 1 GiB":return f.Bytes>1073741824;case "Empty":return f.Bytes==0;default:return f.Kind==p.Filter;}}).ToList();
  items.Sort((x,y)=>{if((On("folders")||p.Sort=="Name")&&x.Dir!=y.Dir)return x.Dir?-1:1;int k=p.Sort=="Size"?x.Bytes.CompareTo(y.Bytes):p.Sort=="Modified"?x.Time.CompareTo(y.Time):0;if(k==0)k=StrCmpLogicalW(x.Name,y.Name);return p.Desc?-k:k;});
@@ -90,7 +112,7 @@ partial class App {
  if(!p.Tiles&&oldItems!=null&&anchor>0&&anchor<oldItems.Count){var k=items.FindIndex(x=>x.Path==oldItems[anchor].Path);if(k>=0)offset+=(k-anchor)*rowHeight;}
  bool same=oldItems!=null&&oldItems.SequenceEqual(items);
  if(!same){rebinding=true;try{p.List.ItemsSource=items;if(sel.Length==items.Count&&sel.Length>0&&new HashSet<string>(sel.Select(f=>f.Path)).SetEquals(items.Select(f=>f.Path))){p.List.SelectAll();}else if(sel.Length>0){var keep=new HashSet<string>(sel.Select(f=>f.Path));foreach(var f in items)if(keep.Contains(f.Path))p.List.SelectedItems.Add(f);}}finally{rebinding=false;}if(view!=null)view.ScrollToVerticalOffset(offset);}
- if(p.Tiles){if(items.Count>1200)Gallery(p);else Thumbs(p);}if(p==cur){Stats();if(before==null||before!=p.Selected||sel.Length>1)Preview();}
+ if(p.Tiles&&items.Count>1200)Gallery(p);else Thumbs(p);if(p==cur){Stats();if(before==null||before!=p.Selected||sel.Length>1)Preview();}
  }
  bool rebinding;
  string Arrow(Pane p,string sort){return p.Sort==sort?(p.Desc?"  ↓":"  ↑"):"";}
