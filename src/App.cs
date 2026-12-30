@@ -28,8 +28,8 @@ using Forms=System.Windows.Forms;
 [assembly:System.Reflection.AssemblyProduct("Talvori")]
 [assembly:System.Reflection.AssemblyCompany("Talvori")]
 [assembly:System.Reflection.AssemblyCopyright("© 2026 Talvori")]
-[assembly:System.Reflection.AssemblyVersion("1.4.0.0")]
-[assembly:System.Reflection.AssemblyFileVersion("1.4.0.0")]
+[assembly:System.Reflection.AssemblyVersion("1.4.1.0")]
+[assembly:System.Reflection.AssemblyFileVersion("1.4.1.0")]
 partial class Entry:INotifyPropertyChanged {
  public BitmapSource Thumb{get;set;} public string Path,Ext; public bool Dir,Link,Hidden,Partial;  public long Bytes=-1,Files; public DateTime Time; public double Share; public int Width=132;public string Note="";
  public string Name {get;set;}
@@ -117,8 +117,8 @@ partial class Entry:INotifyPropertyChanged {
  }}
  public string BadgeColor{get{string v;return badges.TryGetValue(Ext,out v)?"#"+v.Substring(0,6):Color;}}
  public string Glyph{get{switch(Kind){case "Images":return "\uEB9F";case "Videos":return "\uE714";case "Audio":return "\uE8D6";case "Archives":return "\uE7B8";case "Applications":return "\uECAA";default:return "\uE8A5";}}}
- public Visibility FolderVis{get{return Dir&&FolderIcon==null?Visibility.Visible:Visibility.Collapsed;}}
- public Visibility FileVis{get{return Dir||Thumb!=null?Visibility.Collapsed:Visibility.Visible;}}
+ public Visibility FolderVis{get{return Dir&&ShellIcon==null?Visibility.Visible:Visibility.Collapsed;}}
+ public Visibility FileVis{get{return Dir||Thumb!=null||ShellIcon!=null?Visibility.Collapsed:Visibility.Visible;}}
  public double Alpha{get{return Hidden?.56:1;}}
  public string Size{get{return Bytes<0?(Link?"Link":"…"):(Partial?"≥ ":"")+App.Size(Bytes);}}
  public string Modified{get{return Time.ToString("MMM d, yyyy",CultureInfo.InvariantCulture);}}

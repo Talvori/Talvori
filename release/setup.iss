@@ -2,8 +2,8 @@
 AppId={{44E5D568-748E-4F37-B417-4B1CE55AFBEC}
 AppName=Talvori
 AppPublisher=Talvori
-AppVersion=1.4.0
-VersionInfoVersion=1.4.0.0
+AppVersion=1.4.1
+VersionInfoVersion=1.4.1.0
 AppCopyright=Copyright © 2026 Talvori
 AppPublisherURL=https://talvori.github.io/
 AppSupportURL=https://github.com/Talvori/Talvori/issues
@@ -20,7 +20,7 @@ UninstallDisplayIcon={app}\Talvori.exe
 Compression=lzma2
 SolidCompression=yes
 OutputDir=.
-OutputBaseFilename=Talvori-1.4.0-Setup-x64
+OutputBaseFilename=Talvori-1.4.1-Setup-x64
 [Languages]
 Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "fa"; MessagesFile: "Farsi.isl"

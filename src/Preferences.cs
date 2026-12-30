@@ -117,7 +117,7 @@ partial class App {
      check("source","Open HTML as source first","شروع پیش‌نمایش HTML با کد منبع");check("nothumb","Disable image thumbnails","غیرفعال کردن بندانگشتی تصاویر");
      CheckWidth(body,tr("Reset inspector width","بازنشانی عرض جزئیات"),resetWidth,v=>resetWidth=v);break;
     default:
-     hint("Talvori   1.4.0   ·   Windows x64\n© 2026 Talvori");
+     hint("Talvori   1.4.1   ·   Windows x64\n© 2026 Talvori");
      hint(tr("Settings and pins are stored on this PC.","تنظیمات و پوشه‌های سنجاق‌شده روی همین رایانه ذخیره می‌شوند."));
      Btn(body,"\uE82D",tr("Open guide","راهنمای برنامه"),"F1",Guide);break;
    }
@@ -193,12 +193,13 @@ partial class Entry {
  static extern IntPtr SHGetFileInfo(string path,uint attrs,out ShellInfo data,uint size,uint flags);
  [DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr icon);
  static readonly SemaphoreSlim shellSlots=new SemaphoreSlim(2);
- BitmapSource folderIcon;
+ BitmapSource shellIcon;
  bool requested;
- public BitmapSource FolderIcon{
+ public BitmapSource ShellIcon{
   get{
-   if(Dir&&!requested){requested=true;FetchIcon();}
-   return folderIcon;
+   if(Thumb!=null)return null;
+   if(!requested){requested=true;FetchIcon();}
+   return shellIcon;
   }
  }
  [DllImport("kernel32.dll",CharSet=CharSet.Unicode)]
@@ -223,17 +224,21 @@ partial class Entry {
  async void FetchIcon(){
   await shellSlots.WaitAsync();
   try{
-   folderIcon=await Task.Run(()=>{
-    try{var local=LocalIcon();if(local!=null)return local;}catch{}
-    if(!File.Exists(System.IO.Path.Combine(Path,"desktop.ini"))&&!Link)return null;
+   shellIcon=await Task.Run(()=>{
+    if(Dir){
+     try{var local=LocalIcon();if(local!=null)return local;}catch{}
+     if(!File.Exists(System.IO.Path.Combine(Path,"desktop.ini"))&&!Link)return null;
+    }
     ShellInfo data;
-    if(SHGetFileInfo(Path,0,out data,(uint)Marshal.SizeOf(typeof(ShellInfo)),0x100)==IntPtr.Zero||data.handle==IntPtr.Zero)return null;
+    const uint iconFlag=0x100, linkOverlay=0x8000;
+    uint flags=Ext==".lnk"||Ext==".url"?iconFlag|linkOverlay:iconFlag;
+    if(SHGetFileInfo(Path,0,out data,(uint)Marshal.SizeOf(typeof(ShellInfo)),flags)==IntPtr.Zero||data.handle==IntPtr.Zero)return null;
     try{
      var icon=System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(data.handle,Int32Rect.Empty,BitmapSizeOptions.FromEmptyOptions());
      icon.Freeze();return icon;
     }finally{DestroyIcon(data.handle);}
    });
-   if(folderIcon!=null)Changed();
+   if(shellIcon!=null)Changed();
   }catch{}finally{shellSlots.Release();}
  }
 }

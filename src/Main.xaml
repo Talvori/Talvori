@@ -52,7 +52,7 @@
 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="107"/><ColumnDefinition Width="{Binding DateWidth}"/></Grid.ColumnDefinitions>
 <DockPanel Margin="0,0,10,0"><Grid Width="27" Height="26" Margin="0,0,11,0">
 <Viewbox Visibility="{Binding FolderVis}" Width="25"><Canvas Width="28" Height="24"><Path Fill="#187967" Data="M0,5 Q0,2 3,2 H10 L14,6 H25 Q28,6 28,9 V19 Q28,22 25,22 H3 Q0,22 0,19 Z"/><Path Fill="#D9FFF4" Data="M2,8 H26 V16 H2 Z"/><Path Data="M0,11 Q0,9 2,9 H26 Q28,9 28,11 V20 Q28,23 25,23 H3 Q0,23 0,20 Z"><Path.Fill><LinearGradientBrush StartPoint="0,0" EndPoint=".3,1"><GradientStop Color="#6EDAB3"/><GradientStop Color="#2DA98D" Offset="1"/></LinearGradientBrush></Path.Fill></Path></Canvas></Viewbox>
-<Image Source="{Binding FolderIcon}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+<Image Source="{Binding ShellIcon}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
 <Viewbox Visibility="{Binding FileVis}" Height="26">
 <Grid Width="32" Height="36">
 <Path Fill="{Binding BadgeColor}" Data="M4,0 H21 L32,11 V32 Q32,36 28,36 H4 Q0,36 0,32 V4 Q0,0 4,0"/>
@@ -69,7 +69,7 @@
 <Grid Height="88" Margin="0,6,0,4">
 <Border CornerRadius="9" Background="{DynamicResource Rail}"/>
 <Viewbox Visibility="{Binding FolderVis}" Width="66"><Canvas Width="28" Height="24"><Path Fill="#187967" Data="M0,5 Q0,2 3,2 H10 L14,6 H25 Q28,6 28,9 V19 Q28,22 25,22 H3 Q0,22 0,19 Z"/><Path Fill="#D9FFF4" Data="M2,8 H26 V16 H2 Z"/><Path Data="M0,11 Q0,9 2,9 H26 Q28,9 28,11 V20 Q28,23 25,23 H3 Q0,23 0,20 Z"><Path.Fill><LinearGradientBrush StartPoint="0,0" EndPoint=".3,1"><GradientStop Color="#6EDAB3"/><GradientStop Color="#2DA98D" Offset="1"/></LinearGradientBrush></Path.Fill></Path></Canvas></Viewbox>
-<Image Source="{Binding FolderIcon}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+<Image Source="{Binding ShellIcon}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
 <Viewbox Visibility="{Binding FileVis}" Height="60">
 <Grid Width="32" Height="36">
 <Path Fill="{Binding BadgeColor}" Data="M4,0 H21 L32,11 V32 Q32,36 28,36 H4 Q0,36 0,32 V4 Q0,0 4,0"/>
