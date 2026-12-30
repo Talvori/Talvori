@@ -9,6 +9,14 @@ partial class App{
  async void Smoke(){
   try{
    await Task.Delay(1200);
+   var cmd=FolderTool(" CMD.exe ");
+   if(cmd.WorkingDirectory!=cur.Path||cmd.UseShellExecute||cmd.FileName!=Path.Combine(Environment.SystemDirectory,"cmd.exe")||cmd.Arguments!="")throw new Exception("cmd launch");
+   cmd.CreateNoWindow=true;cmd.RedirectStandardOutput=true;cmd.Arguments="/d /c cd";
+   using(var process=System.Diagnostics.Process.Start(cmd)){
+    if(process.StandardOutput.ReadToEnd().Trim()!=cur.Path)throw new Exception("cmd working directory");
+   }
+   if(FolderTool("cmd & echo test")!=null||FolderTool(@".\cmd")!=null)throw new Exception("address parsing");
+   if(codeExe!=null&&FolderTool("code .").Arguments!=".")throw new Exception("code launch");
    var photo=cur.All.First(x=>x.Ext==".png");
    if(photo.Thumb==null||photo.FileVis!=Visibility.Collapsed)throw new Exception("list thumbnail");
    Gallery(cur);await Task.Delay(250);
@@ -83,6 +91,11 @@ partial class App{
    };
    tick.Start();Rename();tick.Stop();
    if(steps!=2||!File.Exists(Path.Combine(cur.Path,"Batch (1).md"))||!File.Exists(Path.Combine(cur.Path,"Batch (2).py")))throw new Exception("batch rename");
+   var origin=cur.Path;
+   SubmitLocation("Plain");
+   if(cur.Path!=Path.Combine(origin,"Plain"))throw new Exception("relative folder");
+   SubmitLocation("..");
+   if(cur.Path!=origin)throw new Exception("relative parent");
    File.WriteAllText("../tests/smoke.txt","PASS");
   }catch(Exception ex){File.WriteAllText("../tests/smoke.txt",ex.ToString());}
   win.Close();

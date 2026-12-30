@@ -1,4 +1,4 @@
-﻿Talvori 1.3.0
+﻿Talvori 1.4.0
 Copyright © 2026 Talvori. All rights reserved.
 حقوق نرم‌افزار Talvori محفوظ است.
 Microsoft Edge WebView2 SDK components are distributed under the terms in WebView2-LICENSE.txt.

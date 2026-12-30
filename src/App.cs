@@ -28,8 +28,8 @@ using Forms=System.Windows.Forms;
 [assembly:System.Reflection.AssemblyProduct("Talvori")]
 [assembly:System.Reflection.AssemblyCompany("Talvori")]
 [assembly:System.Reflection.AssemblyCopyright("© 2026 Talvori")]
-[assembly:System.Reflection.AssemblyVersion("1.3.0.0")]
-[assembly:System.Reflection.AssemblyFileVersion("1.3.0.0")]
+[assembly:System.Reflection.AssemblyVersion("1.4.0.0")]
+[assembly:System.Reflection.AssemblyFileVersion("1.4.0.0")]
 partial class Entry:INotifyPropertyChanged {
  public BitmapSource Thumb{get;set;} public string Path,Ext; public bool Dir,Link,Hidden,Partial;  public long Bytes=-1,Files; public DateTime Time; public double Share; public int Width=132;public string Note="";
  public string Name {get;set;}
@@ -256,7 +256,7 @@ partial class App {
  var parts=stack.ToList();int keep=win.ActualWidth<1150?2:4;
  for(int i=0;i<parts.Count;i++){if(parts.Count>keep&&i>0&&i<parts.Count-keep+1)continue;
  var dir=parts[i];if(i>0)crumbs.Children.Add(Text(parts.Count>keep&&i==parts.Count-keep+1?"…":"›",16,"Muted"));
- var b=Btn(crumbs,i==0?"\uEDA2":"",dir.Name,dir.FullName,()=>Go(cur,dir.FullName));b.MaxWidth=Math.Max(58,Math.Min(157,(win.ActualWidth-Get<ColumnDefinition>("SideWidth").Width.Value-481)/Math.Min(keep,parts.Count)));if(i==parts.Count-1)b.FontWeight=FontWeights.SemiBold;}
+ var b=Btn(crumbs,i==0?"\uEDA2":"",dir.Name,dir.FullName,()=>Go(cur,dir.FullName));b.MaxWidth=Math.Max(58,Math.Min(157,(win.ActualWidth-Get<ColumnDefinition>("SideWidth").Width.Value-550)/Math.Min(keep,parts.Count)));if(i==parts.Count-1)b.FontWeight=FontWeights.SemiBold;}
  foreach(var p in new[]{tab.One,tab.Two})if(p!=null){p.Label.Content=p.Path;p.Label.ToolTip=p.Path;Mark(p,p==cur);}
  win.Title=Short(cur.Path)+"  •  Talvori";}
  void Mark(Pane p,bool on){Mark(p.Label,on);}
@@ -267,6 +267,57 @@ partial class App {
  p.Path=path;p.Search="";p.Filter="All";p.Deep=false;p.All.Clear();p.List.ItemsSource=null;Load(p);Focus(p);Fade(p.Frame);}
  void History(bool back){var src=back?cur.Back:cur.Next;var dest=back?cur.Next:cur.Back;if(src.Count>0){var path=src.Peek();string prev=cur.Path;Go(cur,path,false);dest.Push(prev);src.Pop();}}
  void Up(){var d=D.GetParent(cur.Path);if(d!=null)Go(cur,d.FullName);}
+ static string FindCode(){
+  var roots=new List<string>{
+   P.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs"),
+   Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+   Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86)};
+  foreach(var root in roots){
+   if(!P.IsPathRooted(root))continue;
+   var file=P.Combine(root,"Microsoft VS Code","Code.exe");
+   if(F.Exists(file))return file;
+  }
+  foreach(var item in (Environment.GetEnvironmentVariable("PATH")??"").Split(';')){
+   try{
+    var bin=item.Trim().Trim('"');
+    if(!P.IsPathRooted(bin)||!F.Exists(P.Combine(bin,"code.cmd")))continue;
+    var file=P.GetFullPath(P.Combine(bin,"..","Code.exe"));
+    if(F.Exists(file))return file;
+   }catch(ArgumentException){}catch(IOException){}catch(NotSupportedException){}
+  }
+  return null;
+ }
+ readonly string codeExe=FindCode();
+ ProcessStartInfo FolderTool(string input){
+  string exe,args="";
+  switch(input.Trim().ToLowerInvariant()){
+   case "cmd":case "cmd.exe":exe=P.Combine(Environment.SystemDirectory,"cmd.exe");break;
+   case "powershell":case "powershell.exe":exe=P.Combine(Environment.SystemDirectory,@"WindowsPowerShell\v1.0\powershell.exe");break;
+   case "wt":case "wt.exe":exe=P.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Microsoft\WindowsApps\wt.exe");args="-d .";break;
+   case "code":case "code .":case "code.exe":
+    if(codeExe==null)throw new IOException(On("fa")?"برنامهٔ VS Code پیدا نشد.":"VS Code was not found.");
+    exe=codeExe;args=".";break;
+   case "explorer":case "explorer.exe":exe=P.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"explorer.exe");args="\""+P.Combine(cur.Path,".")+"\"";break;
+   default:return null;
+  }
+  return new ProcessStartInfo(exe,args){WorkingDirectory=cur.Path,UseShellExecute=false};
+ }
+ void SubmitLocation(string input){
+  var start=FolderTool(input);
+  if(start!=null){Process.Start(start);return;}
+  var path=Environment.ExpandEnvironmentVariables(input.Trim().Trim('"'));
+  if(path.Length==0)return;
+  Go(cur,P.Combine(cur.Path,path));
+ }
+ void FolderButtons(Panel panel){
+  var cmd=Btn(panel,"","","Command Prompt  Ctrl+Shift+P",()=>SubmitLocation("cmd"));
+  cmd.Width=33;cmd.Padding=new Thickness(4,0,4,0);
+  cmd.Content=new TextBlock{Text=">_",FontFamily=new FontFamily("Consolas"),FontWeight=FontWeights.Bold,FontSize=15};
+  if(codeExe==null)return;
+  var code=Btn(panel,"","","VS Code  Ctrl+Shift+K",()=>SubmitLocation("code"));
+  code.Width=33;code.Padding=cmd.Padding;
+  code.Content=new System.Windows.Shapes.Path{Data=Geometry.Parse("M1,5 L3,4 8,8 15,1 19,3 19,17 15,19 8,12 3,16 1,15 6,10 Z M10,10 L15,14 15,6 Z"),Fill=new SolidColorBrush(Color.FromRgb(24,146,224)),Width=17,Height=17,Stretch=Stretch.Uniform};
+ }
  void Address(){var l=Get<TextBox>("Location");l.Visibility=Visibility.Visible;l.Text=cur.Path;l.Focus();l.SelectAll();}
  void Filters(){
  var items=new List<object>();foreach(var t in types){items.Add((cur.Filter==t?"✓  ":"    ")+L(t));items.Add((A)(()=>{cur.Filter=t;Mark(filterBtn,t!="All");Refresh(cur);}));}
@@ -296,6 +347,7 @@ partial class App {
  Get<ScrollViewer>("TabScroll").PreviewMouseWheel+=(s,e)=>{var sc=(ScrollViewer)s;sc.ScrollToHorizontalOffset(sc.HorizontalOffset-e.Delta);e.Handled=true;};p=S("Navigation");Btn(p,"\uE72B","","Back  Alt+Left",()=>History(true));Btn(p,"\uE72A","","Forward  Alt+Right",()=>History(false));Btn(p,"\uE74A","","Up  Alt+Up",Up);Btn(p,"\uE72C","","Refresh sizes  F5",()=>ReloadSizes());
  p=S("Tools");var create=Btn(p,"\uE710","New","Create a folder or file",()=>{});create.Click+=(s,e)=>Menu(create,"New folder    Ctrl+Shift+N",(A)(()=>Create(true)),"Text file",(A)(()=>Create(false)),"Markdown",(A)(()=>Create(false,"README.md")),"Python",(A)(()=>Create(false,"main.py")),"JSON",(A)(()=>Create(false,"data.json")),"HTML",(A)(()=>Create(false,"index.html")));create.Background=Paint("#08735E");create.Foreground=Brushes.White;create.Padding=new Thickness(15,0,15,0);create.FontWeight=FontWeights.SemiBold;
  Btn(p,"\uE8C6","","Cut  Ctrl+X",()=>Copy(true));Btn(p,"\uE8C8","","Copy  Ctrl+C",()=>Copy(false));Btn(p,"\uE77F","","Paste  Ctrl+V",Paste);Btn(p,"\uE8AC","","Rename  F2",Rename);Btn(p,"\uE74D","","Recycle  Delete",Delete);
+ FolderButtons(S("Navigation"));
  p=S("Views");filterBtn=Btn(p,"\uE71C","Filter","Filter items",Filters);
  galleryBtn=Btn(p,"\uECA5","","Gallery / details   Ctrl+G",()=>Gallery(cur));splitBtn=Btn(p,"\uE89F","","Split view  F6",Split);previewBtn=Btn(p,"\uE8A1","","Inspector  Alt+P",TogglePreview);
  var more=Btn(p,"\uE712","","More tools",()=>{});more.Click+=(s,e)=>More(more);
@@ -306,7 +358,7 @@ partial class App {
  Get<Button>("CloseInfo").Click+=(s,e)=>TogglePreview();
  Get<Border>("Address").MouseLeftButtonDown+=(s,e)=>Address();
  var l=Get<TextBox>("Location");l.LostKeyboardFocus+=(s,e)=>l.Visibility=Visibility.Collapsed;
- l.KeyDown+=(s,e)=>{if(e.Key==Key.Enter){Safe(()=>Go(cur,l.Text));l.Visibility=Visibility.Collapsed;}if(e.Key==Key.Escape)l.Visibility=Visibility.Collapsed;};
+ l.KeyDown+=(s,e)=>{if(e.Key==Key.Enter){e.Handled=true;Safe(()=>SubmitLocation(l.Text));l.Visibility=Visibility.Collapsed;}if(e.Key==Key.Escape)l.Visibility=Visibility.Collapsed;};
  var q=Get<TextBox>("Query");q.TextChanged+=(s,e)=>{Get<TextBlock>("Placeholder").Visibility=q.Text==""?Visibility.Visible:Visibility.Collapsed;if(changing)return;delay.Stop();delay.Start();};
  delay.Tick+=(s,e)=>{delay.Stop();cur.Search=q.Text;if(cur.Deep){cur.Deep=false;Load(cur);}else Refresh(cur);};
  q.KeyDown+=(s,e)=>{if(e.Key==Key.Enter){delay.Stop();cur.Search=q.Text;cur.Deep=q.Text!="";Load(cur);}if(e.Key==Key.Escape){q.Clear();cur.List.Focus();}};

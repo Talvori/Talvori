@@ -1,10 +1,14 @@
-﻿![Talvori](https://raw.githubusercontent.com/Talvori/Talvori/v1.3.0/media/banner.png)
+﻿![Talvori](https://raw.githubusercontent.com/Talvori/Talvori/v1.4.0/media/banner.png)
 
 **Windows x64** · [Website](https://talvori.github.io/) · [راهنمای فارسی](https://talvori.github.io/guide.html#fa)
 
 ## English
 
-### New in 1.3
+### New in 1.4
+
+Open CMD (Ctrl+Shift+P) or VS Code (Ctrl+Shift+K) from the navigation bar in the active folder. The editor button appears when VS Code is detected. Press Alt+D, Ctrl+L or F4 and enter cmd, powershell, wt, code ., explorer or a relative path. Windows Terminal and VS Code require installation.
+
+### 1.3
 
 Use the sidebar Recycle Bin to filter deleted items, restore a selection or empty the entire bin. Right-click a file for Open With, permissions, attributes, shortcuts and SHA-256. Open With applies once. Permission changes use your current account. When names collide, keep both or skip. Replace is offered for individual regular files. Existing folders are kept separate.
 
@@ -28,7 +32,11 @@ Choose **Setup** for a per-user install or extract the **Portable** ZIP and run 
 
 ## فارسی
 
-### تغییرات نسخهٔ ۱.۳
+### تغییرات نسخهٔ ۱.۴
+
+از نوار بالا CMD را با Ctrl+Shift+P یا VS Code را با Ctrl+Shift+K در پوشهٔ فعال باز کنید. دکمهٔ ویرایشگر فقط در صورت شناسایی VS Code نمایش داده می‌شود. با Alt+D یا Ctrl+L یا F4 وارد نوار آدرس شوید و یکی از فرمان‌های `cmd`، `powershell`، `wt`، `code .`، `explorer` یا مسیر نسبی را بنویسید. ویندوز ترمینال و VS Code باید نصب باشند.
+
+### نسخهٔ ۱.۳
 
 از سطل بازیافت نوار کناری برای جست‌وجو و بازیابی موارد حذف‌شده استفاده کنید. تخلیهٔ سطل همهٔ موارد را حذف می‌کند. با راست‌کلیک به انتخاب برنامه، مجوزها، ویژگی‌ها، ساخت میان‌بر و SHA-256 دسترسی دارید. انتخاب برنامه فقط برای همان بار است. تغییر مجوزها با دسترسی حساب فعلی انجام می‌شود. برای نام‌های تکراری هر دو را نگه دارید یا از مورد بگذرید. جایگزینی برای فایل‌های عادی به‌صورت تکی فعال است. پوشه‌های هم‌نام جدا می‌مانند.
 

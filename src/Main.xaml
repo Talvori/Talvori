@@ -233,7 +233,7 @@
 </DockPanel>
 <DockPanel Grid.Row="1" Margin="13,0,16,7"><StackPanel Orientation="Horizontal" Name="Navigation"/>
 <StackPanel Name="Views" Orientation="Horizontal" DockPanel.Dock="Right" Margin="10,0,0,0"/>
-<Border Background="{DynamicResource Paper}" CornerRadius="10" Margin="10,5,0,5" Name="Address"><Grid><StackPanel Name="Crumbs" Orientation="Horizontal"/><TextBox Name="Location" Visibility="Collapsed"/></Grid></Border>
+<Border Background="{DynamicResource Paper}" CornerRadius="10" Margin="10,5,0,5" Name="Address" ClipToBounds="True"><Grid><StackPanel Name="Crumbs" Orientation="Horizontal"/><TextBox Name="Location" Visibility="Collapsed"/></Grid></Border>
 </DockPanel>
 <Grid Grid.Row="2" Margin="15,3,0,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Name="InfoWidth" Width="302"/></Grid.ColumnDefinitions>
 <Border CornerRadius="17" Background="{DynamicResource Paper}" Padding="4,0,4,9">

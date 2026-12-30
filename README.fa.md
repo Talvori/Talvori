@@ -8,7 +8,7 @@
 
 حجم پوشه‌ها را در فهرست فایل‌ها ببینید، دو مسیر را کنار هم مقایسه کنید و فایل‌های تکراری را پیدا کنید.
 
-**[دریافت نصاب ۶۴ بیتی](https://github.com/Talvori/Talvori/releases/download/v1.3.0/Talvori-1.3.0-Setup-x64.exe)** · [نسخهٔ پرتابل](https://github.com/Talvori/Talvori/releases/download/v1.3.0/Talvori-1.3.0-Portable-x64.zip) · [هش فایل‌ها](https://github.com/Talvori/Talvori/releases/download/v1.3.0/SHA256SUMS.txt)
+**[دریافت نصاب ۶۴ بیتی](https://github.com/Talvori/Talvori/releases/download/v1.4.0/Talvori-1.4.0-Setup-x64.exe)** · [نسخهٔ پرتابل](https://github.com/Talvori/Talvori/releases/download/v1.4.0/Talvori-1.4.0-Portable-x64.zip) · [هش فایل‌ها](https://github.com/Talvori/Talvori/releases/download/v1.4.0/SHA256SUMS.txt)
 
 برای اجرا به ویندوز ۱۰ یا ۱۱ نسخهٔ ۶۴ بیتی و ‎.NET Framework 4.8 نیاز دارید. نمایش HTML به WebView2 نیاز دارد. بسته‌ها امضای دیجیتال ندارند. نصاب برای کاربر فعلی نصب می‌شود. برای اجرای پرتابل کل ZIP را استخراج و `Talvori.exe` را اجرا کنید. هر دو نسخه تنظیمات و پوشه‌های سنجاق‌شده را در `%LOCALAPPDATA%\OrbitExplorer` نگه می‌دارند.
 

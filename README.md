@@ -6,7 +6,7 @@
 
 A Windows file manager with folder sizes in the file list. Compare two directories, preview a document and find duplicate files without leaving your workspace.
 
-**[Download the x64 installer](https://github.com/Talvori/Talvori/releases/download/v1.3.0/Talvori-1.3.0-Setup-x64.exe)** · [Portable ZIP](https://github.com/Talvori/Talvori/releases/download/v1.3.0/Talvori-1.3.0-Portable-x64.zip) · [SHA-256](https://github.com/Talvori/Talvori/releases/download/v1.3.0/SHA256SUMS.txt)
+**[Download the x64 installer](https://github.com/Talvori/Talvori/releases/download/v1.4.0/Talvori-1.4.0-Setup-x64.exe)** · [Portable ZIP](https://github.com/Talvori/Talvori/releases/download/v1.4.0/Talvori-1.4.0-Portable-x64.zip) · [SHA-256](https://github.com/Talvori/Talvori/releases/download/v1.4.0/SHA256SUMS.txt)
 
 Windows 10/11 x64 with .NET Framework 4.8. HTML rendering needs the Microsoft Edge WebView2 Runtime. Packages are unsigned. Install for the current user or extract the entire ZIP and run `Talvori.exe`. Both builds store preferences and pinned folders in `%LOCALAPPDATA%\OrbitExplorer`.
 
