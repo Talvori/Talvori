@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.IO;
 using System.Threading.Tasks;
@@ -9,6 +9,28 @@ partial class App{
  async void Smoke(){
   try{
    await Task.Delay(1200);
+   if(File.Exists(Path.Combine(config,"test +# آهنگ.mp3"))){
+    foreach(string ext in new[]{".mp3",".m4a",".wav"}){
+     var audio=cur.All.First(x=>x.Ext==ext);cur.List.SelectedItem=audio;
+     for(int i=0;i<50&&(track==null||track.Duration.TotalSeconds<1);i++)await Task.Delay(100);
+     if(track==null||track.Duration.TotalSeconds<2)throw new Exception("audio duration "+ext);
+     var panel=(StackPanel)((Border)S("Info").Children[0]).Child;
+     var play=panel.Children.OfType<StackPanel>().SelectMany(x=>x.Children.OfType<Button>()).First(x=>(string)x.ToolTip=="Play / pause");
+     var seek=panel.Children.OfType<Slider>().First();
+     if(!play.IsEnabled||!seek.IsEnabled||seek.Maximum<2||panel.Children.OfType<DockPanel>().First().Children.OfType<TextBlock>().Last().Text=="–:––")throw new Exception("audio controls "+ext);
+     track.Volume=0;play.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));await Task.Delay(650);
+     if(track.Position.TotalMilliseconds<150)throw new Exception("play "+ext);
+     play.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));seek.Value=1.7;await Task.Delay(300);
+     if(track.Position.TotalSeconds<1.3)throw new Exception("seek "+ext);
+     cur.List.UnselectAll();
+    }
+   }
+   if(StartFolder()!=Dashboard)throw new Exception("startup");
+   var cells=new StackPanel();NotebookView(cells,"{\"cells\":[{\"cell_type\":\"code\",\"source\":[\"print(42)\"]},{\"cell_type\":\"markdown\",\"source\":\"# Note\"}]}");
+   if(cells.Children.Count<4)throw new Exception("notebook");
+   SelectPrefix("s");var first=cur.Selected;SelectPrefix("s");
+   if(first==null||cur.Selected==null||first==cur.Selected||!cur.Selected.Name.StartsWith("s"))throw new Exception("type cycle "+(first==null?"-":first.Name)+" / "+(cur.Selected==null?"-":cur.Selected.Name));
+   cur.List.UnselectAll();
    var cmd=FolderTool(" CMD.exe ");
    if(cmd.WorkingDirectory!=cur.Path||cmd.UseShellExecute||cmd.FileName!=Path.Combine(Environment.SystemDirectory,"cmd.exe")||cmd.Arguments!="")throw new Exception("cmd launch");
    cmd.CreateNoWindow=true;cmd.RedirectStandardOutput=true;cmd.Arguments="/d /c cd";
@@ -42,15 +64,35 @@ partial class App{
    var pending=win.Dispatcher.BeginInvoke(new Action(()=>{
     var studio=win.OwnedWindows.Cast<Window>().First(w=>w.Title.Contains("Studio"));
     studio.UpdateLayout();
-    opened=Child<TextBox>(((DockPanel)((DockPanel)((Border)studio.Content).Child).Children[1]).Children[4]).Text.Contains("print(42)");
+    var editor=Child<ICSharpCode.AvalonEdit.TextEditor>(studio);
+    opened=editor.Text.Contains("print(42)")&&editor.SyntaxHighlighting!=null;
+    var layout=(DockPanel)((DockPanel)((Border)studio.Content).Child).Children[1];
+    var save=(Button)((DockPanel)layout.Children[0]).Children[0];
+    editor.AppendText("# one");save.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+    editor.AppendText(" two");save.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
     studio.Close();
    }),System.Windows.Threading.DispatcherPriority.ApplicationIdle);
-   Edit(python);
-   if(!opened)throw new Exception("editor");
+   var choose=win.Dispatcher.BeginInvoke(new Action(()=>{
+    var dialog=win.OwnedWindows.Cast<Window>().First(w=>w.Title=="Talvori Studio");
+    dialog.DialogResult=true;
+   }),System.Windows.Threading.DispatcherPriority.Normal);
+   Open(python.Path);
+   if(prefs["editor"]!=1)throw new Exception("code preference");
+   await Task.Delay(400);if(!opened||!File.ReadAllText(python.Path).EndsWith("# one two"))throw new Exception("editor");
+   var markdown=cur.All.First(x=>x.Ext==".md");
+   var capture=win.Dispatcher.BeginInvoke(new Action(()=>{
+    var studio=win.OwnedWindows.Cast<Window>().First(w=>w.Title.Contains("Studio"));
+    var editor=Child<ICSharpCode.AvalonEdit.TextEditor>(studio);
+    studio.UpdateLayout();
+    var screen=new RenderTargetBitmap((int)studio.ActualWidth,(int)studio.ActualHeight,96,96,System.Windows.Media.PixelFormats.Pbgra32);screen.Render(studio);
+    var image=new PngBitmapEncoder();image.Frames.Add(BitmapFrame.Create(screen));using(var output=File.Create("../tests/studio.png"))image.Save(output);
+    studio.Close();
+   }),System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+   Open(markdown.Path);
    var folder=cur.All.First(x=>x.Name=="Custom");
    var plain=cur.All.First(x=>x.Name=="Plain");
    
-   var initial=folder.FolderIcon;initial=plain.FolderIcon;await Task.Delay(700);if(folder.FolderIcon==null||plain.FolderVis!=Visibility.Visible)throw new Exception("icons identical");
+   var initial=folder.ShellIcon;initial=plain.ShellIcon;await Task.Delay(700);if(folder.ShellIcon==null||plain.FolderVis!=Visibility.Visible)throw new Exception("icons identical");
    cur.List.SelectedItem=cur.All.First(x=>x.Ext==".html");var selection=cur.Selected;
    var grip=Get<System.Windows.Controls.Primitives.Thumb>("InfoGrip");
    grip.RaiseEvent(new System.Windows.Controls.Primitives.DragDeltaEventArgs(-180,0){RoutedEvent=System.Windows.Controls.Primitives.Thumb.DragDeltaEvent});
@@ -96,6 +138,12 @@ partial class App{
    if(cur.Path!=Path.Combine(origin,"Plain"))throw new Exception("relative folder");
    SubmitLocation("..");
    if(cur.Path!=origin)throw new Exception("relative parent");
+   Go(cur,Dashboard);await Task.Delay(350);
+   if(cur.Cards==null||cur.Watch!=null||disks.Count==0)throw new Exception("home");
+   var shot=new RenderTargetBitmap((int)win.ActualWidth,(int)win.ActualHeight,96,96,System.Windows.Media.PixelFormats.Pbgra32);shot.Render(win);
+   var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(shot));using(var output=File.Create("../tests/home.png"))png.Save(output);
+   History(true);if(cur.Path!=origin||cur.Overview)throw new Exception("history");
+   History(false);if(!cur.Overview)throw new Exception("forward");
    File.WriteAllText("../tests/smoke.txt","PASS");
   }catch(Exception ex){File.WriteAllText("../tests/smoke.txt",ex.ToString());}
   win.Close();

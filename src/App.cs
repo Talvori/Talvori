@@ -28,8 +28,8 @@ using Forms=System.Windows.Forms;
 [assembly:System.Reflection.AssemblyProduct("Talvori")]
 [assembly:System.Reflection.AssemblyCompany("Talvori")]
 [assembly:System.Reflection.AssemblyCopyright("© 2026 Talvori")]
-[assembly:System.Reflection.AssemblyVersion("1.4.1.0")]
-[assembly:System.Reflection.AssemblyFileVersion("1.4.1.0")]
+[assembly:System.Reflection.AssemblyVersion("1.5.0.0")]
+[assembly:System.Reflection.AssemblyFileVersion("1.5.0.0")]
 partial class Entry:INotifyPropertyChanged {
  public BitmapSource Thumb{get;set;} public string Path,Ext; public bool Dir,Link,Hidden,Partial;  public long Bytes=-1,Files; public DateTime Time; public double Share; public int Width=132;public string Note="";
  public string Name {get;set;}
@@ -38,15 +38,26 @@ partial class Entry:INotifyPropertyChanged {
  Dir=(f.Attributes&FileAttributes.Directory)!=0;Link=(f.Attributes&FileAttributes.ReparsePoint)!=0;Hidden=(f.Attributes&(FileAttributes.Hidden|FileAttributes.System))!=0;
  if(!Dir)Bytes=((FileInfo)f).Length;
  }
- public string Kind {get{
+ string kind;
+ public string Kind {get{return kind??(kind=Classify());}}
+ string Classify(){
  if(Dir)return "Folders";
  if(In(".png .jpg .jpeg .bmp .gif .webp .ico .tiff .tif .heic .avif .jfif"))return "Images";
  if(In(".mp4 .mov .avi .wmv .mkv .webm .m4v .mpg"))return "Videos";
  if(In(".mp3 .wav .flac .aac .m4a .ogg .wma"))return "Audio";
  if(In(".zip .gz .7z .tar .rar .bz2"))return "Archives";
  if(In(".exe .msi .bat .cmd .lnk .appx"))return "Applications";
- if(In(".pdf .doc .docx .pptx .xlsx .txt .md .rtf .csv .odt"))return "Documents";return "Other";}}
- public bool In(string set){return Ext.Length>1&&(" "+set+" ").Contains(" "+Ext+" ");}
+ if(In(".pdf .doc .docx .pptx .xlsx .txt .md .ipynb .rtf .csv .odt"))return "Documents";return "Other";}
+ public bool In(string set){
+  if(Ext.Length<2)return false;
+  int i=0;
+  while((i=set.IndexOf(Ext,i,StringComparison.Ordinal))>=0){
+   int end=i+Ext.Length;
+   if((i==0||set[i-1]==' ')&&(end==set.Length||set[end]==' '))return true;
+   i++;
+  }
+  return false;
+ }
  public string Color{get{switch(Kind){case "Images":return "#D37840";case "Videos":return "#9B63DB";case "Audio":return "#E06394";case "Archives":return "#D99136";case "Documents":return Ext==".pdf"?"#E75C58":"#4785DB";case "Applications":return "#6472DC";default:return "#8391AA";}}}
 
  internal bool ThumbPending,ThumbFailed;
@@ -130,6 +141,9 @@ partial class Entry:INotifyPropertyChanged {
  public void Changed(){if(PropertyChanged!=null)PropertyChanged(this,new PropertyChangedEventArgs(""));}
 }
 class Pane{
+ public bool Overview;
+ public string Location{get{return Overview?App.Dashboard:Path;}}
+ public ScrollViewer Cards;
  public string Path,Filter="All",Sort="Name",Search="";public bool Desc,Deep;
  public Stack<string> Back=new Stack<string>(),Next=new Stack<string>();
  public System.Collections.Concurrent.ConcurrentDictionary<string,byte> Dirty;public bool Tiles;public DockPanel Head;public Grid Frame;public ListBox List; public TextBlock Empty;public Button Label,Name,Size,Date; public List<Entry> All=new List<Entry>();
@@ -195,78 +209,76 @@ partial class App {
  void Side(){
  var places=S("Places");places.Children.Clear();
  Action<Panel,string,string,string> add=(p,g,n,path)=>{
- var b=Btn(p,g,n,path,()=>Go(cur,path));b.Height=37;b.HorizontalContentAlignment=HorizontalAlignment.Left;Mark(b,cur!=null&&path==cur.Path);
- if(p==S("Pins"))b.MouseRightButtonUp+=(s,e)=>Menu(null,"Unpin",(A)(()=>{pins.Remove(path);Save();Side();}));};
- add(places,"\uE80F","Home",home);
+ var b=Btn(p,g,n,path==Dashboard?L("Home"):path,()=>Go(cur,path));b.Height=37;b.HorizontalContentAlignment=HorizontalAlignment.Left;Mark(b,cur!=null&&path==cur.Location);
+ if(p==S("Pins"))b.MouseRightButtonUp+=(s,e)=>Menu(null,"Unpin",(A)(()=>{pins.Remove(path);Save();Side();RedrawHome();}));};
+ add(places,"\uE80F","Home",Dashboard);
  var folders=new[]{Environment.SpecialFolder.DesktopDirectory,Environment.SpecialFolder.MyDocuments,Environment.SpecialFolder.MyPictures,Environment.SpecialFolder.MyMusic,Environment.SpecialFolder.MyVideos};
  string[] names={"Desktop","Documents","Pictures","Music","Videos"},icons={"\uE7F4","\uE8A5","\uEB9F","\uE8D6","\uE714"};
  for(int i=0;i<folders.Length;i++){if(i==1)add(places,"\uE896","Downloads",P.Combine(home,"Downloads"));add(places,icons[i],names[i],Environment.GetFolderPath(folders[i]));}
  Btn(places,"\uE74D","Recycle Bin","Recycle Bin",Recycle).HorizontalContentAlignment=HorizontalAlignment.Left;
- var drives=S("Drives");drives.Children.Clear();foreach(var d in DriveInfo.GetDrives()){
- string path=d.Name;string label="Drive ("+path.Substring(0,2)+")";
- try{if(d.DriveType==DriveType.Fixed&&d.IsReady){label=(d.VolumeLabel==""?"Local Disk":d.VolumeLabel)+" ("+path.Substring(0,2)+")";}}catch{}
- add(drives,"\uEDA2",label.Length>21?label.Substring(0,14)+"… ("+path.Substring(0,2)+")":label,path);
- try{
- if(d.DriveType==DriveType.Fixed&&d.IsReady&&d.TotalSize>0){
- var drive=(Button)drives.Children[drives.Children.Count-1];
- double used=1-(double)d.AvailableFreeSpace/d.TotalSize;
- drive.ToolTip=path+"    "+Size(d.AvailableFreeSpace)+T(" free of "," آزاد از ")+Size(d.TotalSize);
- var stack=new StackPanel();var old=(UIElement)drive.Content;drive.Content=null;stack.Children.Add(old);
- stack.Children.Add(new Border{Background=B("Edge"),Height=3,Width=128,Margin=new Thickness(24,4,0,0),CornerRadius=new CornerRadius(2),
- Child=new Border{Background=used>.9?Paint("#D45848"):B("Brand"),Width=128*used,HorizontalAlignment=HorizontalAlignment.Left,CornerRadius=new CornerRadius(2)}});
- drive.Content=stack;drive.Height=44;
- }
- }catch(IOException){}catch(UnauthorizedAccessException){}
+ var drives=S("Drives");drives.Children.Clear();foreach(var disk in disks){
+ add(drives,"\uEDA2",disk.Label,disk.Path);
+ var b=(Button)drives.Children[drives.Children.Count-1];
+ b.HorizontalContentAlignment=HorizontalAlignment.Stretch;
+ DiskContent(b,disk,true);
  }
  var pinned=S("Pins");pinned.Children.Clear();foreach(var pin in pins)add(pinned,"\uE718",Short(pin),pin);
- Btn(pinned,"\uE710","Pin current folder","Pin this location",()=>Pin(cur.Path)).HorizontalContentAlignment=HorizontalAlignment.Left;
+ if(!cur.Overview)Btn(pinned,"\uE710","Pin current folder","Pin this location",()=>Pin(cur.Path)).HorizontalContentAlignment=HorizontalAlignment.Left;
  }
- void Pin(string path){if(!pins.Contains(path,StringComparer.OrdinalIgnoreCase))pins.Add(path);Save();Side();}
+ void Pin(string path){if(!pins.Contains(path,StringComparer.OrdinalIgnoreCase))pins.Add(path);Save();Side();RedrawHome();}
  void NewTab(string path){
  if(tab!=null){tab.One.Stop();if(tab.Two!=null)tab.Two.Stop();}
- tab=new Tab{One=Make()};tab.Active=tab.One;tabs.Add(tab);tab.One.Path=path;Mount();}
+ tab=new Tab{One=Make()};tab.Active=tab.One;tabs.Add(tab);tab.One.Overview=path==Dashboard;tab.One.Path=tab.One.Overview?home:path;Mount();}
  void Switch(Tab t){if(tab==t)return;tab.One.Stop();if(tab.Two!=null)tab.Two.Stop();tab=t;Mount();}
- void CloseTab(Tab t){if(tabs.Count==1){win.Close();return;}closedFolders.Push(t.Active.Path);tabs.Remove(t);if(t==tab)Switch(tabs.Last());else Header();}
+ void CloseTab(Tab t){if(tabs.Count==1){win.Close();return;}closedFolders.Push(t.Active.Location);tabs.Remove(t);if(t==tab)Switch(tabs.Last());else Header();}
  void Mount(){
  Grid g=Get<Grid>("Panes");g.Children.Clear();g.Children.Add(tab.One.Frame);
  bool two=tab.Two!=null;Get<ColumnDefinition>("Second").Width=two?new GridLength(1,GridUnitType.Star):new GridLength(0);
  if(two){Grid.SetColumn(tab.Two.Frame,1);g.Children.Add(tab.Two.Frame);Load(tab.Two);}
  Load(tab.One);Focus(cur);Layout();Fade(g);}
  void Split(){
- if(tab.Two==null){tab.Two=Make();tab.Two.Path=cur.Path;tab.Active=tab.Two;info=false;}
+ if(tab.Two==null){tab.Two=Make();tab.Two.Path=cur.Path;tab.Two.Overview=cur.Overview;tab.Active=tab.Two;info=false;}
  else{tab.Two.Stop();tab.Two=null;tab.Active=tab.One;info=true;}Mount();}
- void Focus(Pane p){tab.Active=p;changing=true;delay.Stop();Get<TextBox>("Query").Text=p.Search;changing=false;Header();Side();Stats();Preview();Mark(galleryBtn,p.Tiles);Mark(filterBtn,p.Filter!="All");}
+ void Focus(Pane p){prefix="";tab.Active=p;changing=true;delay.Stop();Get<TextBox>("Query").Text=p.Search;changing=false;Header();Side();Layout();Stats();Preview();Mark(galleryBtn,p.Tiles);Mark(filterBtn,p.Filter!="All");}
  void Layout(){
  if(tab==null)return;bool two=tab.Two!=null;
- Get<ColumnDefinition>("SideWidth").Width=new GridLength(win.ActualWidth<(two&&info?1090:1030)?0:208);
+ bool showSide=win.ActualWidth>=(two&&info?1090:1030);
+ Get<System.Windows.Controls.Primitives.Thumb>("SideGrip").Visibility=showSide?Visibility.Visible:Visibility.Collapsed;
+ Get<ColumnDefinition>("SideWidth").Width=new GridLength(showSide?Math.Min(win.ActualWidth-810,Math.Max(208,prefs["side"])):0);
+ S("Tools").Visibility=cur.Overview?Visibility.Collapsed:Visibility.Visible;
+ filterBtn.Visibility=galleryBtn.Visibility=previewBtn.Visibility=cur.Overview?Visibility.Collapsed:Visibility.Visible;
+ Get<Border>("SearchBox").Width=Math.Min(370,Math.Max(243,win.ActualWidth*.25));
+ Get<TextBlock>("Placeholder").Text=cur.Overview?T("Search user folder","جست‌وجوی پوشهٔ کاربر"):L("Search this folder");
  ResizeInfo();
  Get<TextBlock>("FolderTitle").Visibility=win.ActualWidth-Get<ColumnDefinition>("SideWidth").Width.Value-Get<ColumnDefinition>("InfoWidth").Width.Value<466?Visibility.Collapsed:Visibility.Visible;
  Mark(previewBtn,info);Mark(splitBtn,two);
  foreach(var p in new[]{tab.One,tab.Two})if(p!=null)p.Label.Visibility=two?Visibility.Visible:Visibility.Collapsed;}
  void Header(){
- Get<TextBlock>("FolderTitle").Text=Short(cur.Path);
+ Get<TextBlock>("FolderTitle").Text=Caption(cur);
  var panel=S("Tabs");panel.Children.Clear();foreach(var t in tabs){
  var line=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(2,0,2,0)};
- var b=Btn(line,"\uE8B7",Short(t.Active.Path),t.Active.Path,()=>Switch(t));b.MaxWidth=181;Mark(b,t==tab);
- b.MouseRightButtonUp+=(s,e)=>Menu(null,T("Duplicate tab","تکثیر زبانه"),(A)(()=>NewTab(t.Active.Path)),T("Close other tabs","بستن سایر زبانه‌ها"),(A)(()=>{Switch(t);foreach(var other in tabs.Where(x=>x!=t).ToArray())CloseTab(other);}),"Close tab",(A)(()=>CloseTab(t)));
+ var b=Btn(line,"\uE8B7",Caption(t.Active),t.Active.Location,()=>Switch(t));b.MaxWidth=181;Mark(b,t==tab);
+ b.MouseRightButtonUp+=(s,e)=>Menu(null,T("Duplicate tab","تکثیر زبانه"),(A)(()=>NewTab(t.Active.Location)),T("Close other tabs","بستن سایر زبانه‌ها"),(A)(()=>{Switch(t);foreach(var other in tabs.Where(x=>x!=t).ToArray())CloseTab(other);}),"Close tab",(A)(()=>CloseTab(t)));
  b.PreviewMouseDown+=(s,e)=>{if(e.ChangedButton==MouseButton.Middle){e.Handled=true;CloseTab(t);}};
  Btn(line,"","×","Close tab",()=>CloseTab(t));panel.Children.Add(line);if(t==tab)line.Loaded+=(s,e)=>line.BringIntoView();}
- var crumbs=S("Crumbs");crumbs.Children.Clear();var d=new DirectoryInfo(cur.Path);var stack=new Stack<DirectoryInfo>();
+ var crumbs=S("Crumbs");crumbs.Children.Clear();if(cur.Overview)Btn(crumbs,"\uE80F",L("Home"),home,()=>Go(cur,home));var d=cur.Overview?null:new DirectoryInfo(cur.Path);var stack=new Stack<DirectoryInfo>();
  while(d!=null){stack.Push(d);d=d.Parent;}
  var parts=stack.ToList();int keep=win.ActualWidth<1150?2:4;
  for(int i=0;i<parts.Count;i++){if(parts.Count>keep&&i>0&&i<parts.Count-keep+1)continue;
  var dir=parts[i];if(i>0)crumbs.Children.Add(Text(parts.Count>keep&&i==parts.Count-keep+1?"…":"›",16,"Muted"));
  var b=Btn(crumbs,i==0?"\uEDA2":"",dir.Name,dir.FullName,()=>Go(cur,dir.FullName));b.MaxWidth=Math.Max(58,Math.Min(157,(win.ActualWidth-Get<ColumnDefinition>("SideWidth").Width.Value-550)/Math.Min(keep,parts.Count)));if(i==parts.Count-1)b.FontWeight=FontWeights.SemiBold;}
- foreach(var p in new[]{tab.One,tab.Two})if(p!=null){p.Label.Content=p.Path;p.Label.ToolTip=p.Path;Mark(p,p==cur);}
- win.Title=Short(cur.Path)+"  •  Talvori";}
+ foreach(var p in new[]{tab.One,tab.Two})if(p!=null){p.Label.Content=p.Overview?L("Home"):p.Path;p.Label.ToolTip=p.Path;Mark(p,p==cur);}
+ win.Title=Caption(cur)+"  •  Talvori";}
  void Mark(Pane p,bool on){Mark(p.Label,on);}
  void Go(Pane p,string path,bool record=true){
+ bool overview=path==Dashboard;if(overview)path=home;
  path=P.GetFullPath(Environment.ExpandEnvironmentVariables(path.Trim('"')));if(path.Length>P.GetPathRoot(path).Length)path=path.TrimEnd('\\');
- if(F.Exists(path)){Open(path);return;}if(!D.Exists(path))throw new IOException("This location is unavailable. Check the drive connection and folder permissions.\n\n"+path);
- if(record&&p.Path!=path){p.Back.Push(p.Path);p.Next.Clear();}
+ if(!D.Exists(path)){if(F.Exists(path)){Open(path);return;}throw new IOException("This location is unavailable. Check the drive connection and folder permissions.\n\n"+path);}
+ if(record&&(p.Path!=path||p.Overview!=overview)){p.Back.Push(p.Location);p.Next.Clear();if(!overview)Visit(path);}
+ p.Overview=overview;
  p.Path=path;p.Search="";p.Filter="All";p.Deep=false;p.All.Clear();p.List.ItemsSource=null;Load(p);Focus(p);Fade(p.Frame);}
- void History(bool back){var src=back?cur.Back:cur.Next;var dest=back?cur.Next:cur.Back;if(src.Count>0){var path=src.Peek();string prev=cur.Path;Go(cur,path,false);dest.Push(prev);src.Pop();}}
- void Up(){var d=D.GetParent(cur.Path);if(d!=null)Go(cur,d.FullName);}
+ void History(bool back){var src=back?cur.Back:cur.Next;var dest=back?cur.Next:cur.Back;if(src.Count>0){var path=src.Peek();string prev=cur.Location;Go(cur,path,false);dest.Push(prev);src.Pop();}}
+ void Up(){if(cur.Overview)return;var d=D.GetParent(cur.Path);if(d!=null)Go(cur,d.FullName);}
  static string FindCode(){
   var roots=new List<string>{
    P.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs"),
@@ -342,9 +354,9 @@ partial class App {
  A max=()=>win.WindowState=win.WindowState==WindowState.Maximized?WindowState.Normal:WindowState.Maximized;
  Btn(p,"\uE922","","Maximize",max);Btn(p,"\uE8BB","","Close",win.Close);
  Get<DockPanel>("TitleBar").MouseLeftButtonDown+=(s,e)=>{if(e.ClickCount==2)max();else if(e.LeftButton==MouseButtonState.Pressed)win.DragMove();};
- Btn(S("AddTab"),"\uE710","","New tab  Ctrl+T",()=>NewTab(cur.Path));
+ Btn(S("AddTab"),"\uE710","","New tab  Ctrl+T",()=>NewTab(cur.Location));
  Get<DockPanel>("TabArea").SizeChanged+=(s,e)=>Get<ScrollViewer>("TabScroll").MaxWidth=Math.Max(60,e.NewSize.Width-48);
- Get<ScrollViewer>("TabScroll").PreviewMouseWheel+=(s,e)=>{var sc=(ScrollViewer)s;sc.ScrollToHorizontalOffset(sc.HorizontalOffset-e.Delta);e.Handled=true;};p=S("Navigation");Btn(p,"\uE72B","","Back  Alt+Left",()=>History(true));Btn(p,"\uE72A","","Forward  Alt+Right",()=>History(false));Btn(p,"\uE74A","","Up  Alt+Up",Up);Btn(p,"\uE72C","","Refresh sizes  F5",()=>ReloadSizes());
+ Get<ScrollViewer>("TabScroll").PreviewMouseWheel+=(s,e)=>{var sc=(ScrollViewer)s;sc.ScrollToHorizontalOffset(sc.HorizontalOffset-e.Delta);e.Handled=true;};p=S("Navigation");Btn(p,"\uE80F","","Home",()=>Go(cur,Dashboard));Btn(p,"\uE72B","","Back  Alt+Left",()=>History(true));Btn(p,"\uE72A","","Forward  Alt+Right",()=>History(false));Btn(p,"\uE74A","","Up  Alt+Up",Up);Btn(p,"\uE72C","","Refresh sizes  F5",()=>ReloadSizes());
  p=S("Tools");var create=Btn(p,"\uE710","New","Create a folder or file",()=>{});create.Click+=(s,e)=>Menu(create,"New folder    Ctrl+Shift+N",(A)(()=>Create(true)),"Text file",(A)(()=>Create(false)),"Markdown",(A)(()=>Create(false,"README.md")),"Python",(A)(()=>Create(false,"main.py")),"JSON",(A)(()=>Create(false,"data.json")),"HTML",(A)(()=>Create(false,"index.html")));create.Background=Paint("#08735E");create.Foreground=Brushes.White;create.Padding=new Thickness(15,0,15,0);create.FontWeight=FontWeights.SemiBold;
  Btn(p,"\uE8C6","","Cut  Ctrl+X",()=>Copy(true));Btn(p,"\uE8C8","","Copy  Ctrl+C",()=>Copy(false));Btn(p,"\uE77F","","Paste  Ctrl+V",Paste);Btn(p,"\uE8AC","","Rename  F2",Rename);Btn(p,"\uE74D","","Recycle  Delete",Delete);
  FolderButtons(S("Navigation"));
@@ -352,7 +364,7 @@ partial class App {
  galleryBtn=Btn(p,"\uECA5","","Gallery / details   Ctrl+G",()=>Gallery(cur));splitBtn=Btn(p,"\uE89F","","Split view  F6",Split);previewBtn=Btn(p,"\uE8A1","","Inspector  Alt+P",TogglePreview);
  var more=Btn(p,"\uE712","","More tools",()=>{});more.Click+=(s,e)=>More(more);
  p=S("SideTools");Btn(p,"\uE8AB","","Compare folders",Compare).HorizontalContentAlignment=HorizontalAlignment.Left;
- Btn(p,"\uE793","","Appearance • Switch light / dark",()=>{dark=!dark;Theme();Save();Preview();}).HorizontalContentAlignment=HorizontalAlignment.Left;
+ Btn(p,"\uE793","","Appearance • Switch light / dark",()=>{dark=!dark;Theme();RedrawHome();Side();Save();Preview();}).HorizontalContentAlignment=HorizontalAlignment.Left;
  SetupGrip();
  Btn(p,"\uE713","","Settings   Ctrl+,",Settings).HorizontalContentAlignment=HorizontalAlignment.Left;
  Get<Button>("CloseInfo").Click+=(s,e)=>TogglePreview();
@@ -360,14 +372,20 @@ partial class App {
  var l=Get<TextBox>("Location");l.LostKeyboardFocus+=(s,e)=>l.Visibility=Visibility.Collapsed;
  l.KeyDown+=(s,e)=>{if(e.Key==Key.Enter){e.Handled=true;Safe(()=>SubmitLocation(l.Text));l.Visibility=Visibility.Collapsed;}if(e.Key==Key.Escape)l.Visibility=Visibility.Collapsed;};
  var q=Get<TextBox>("Query");q.TextChanged+=(s,e)=>{Get<TextBlock>("Placeholder").Visibility=q.Text==""?Visibility.Visible:Visibility.Collapsed;if(changing)return;delay.Stop();delay.Start();};
- delay.Tick+=(s,e)=>{delay.Stop();cur.Search=q.Text;if(cur.Deep){cur.Deep=false;Load(cur);}else Refresh(cur);};
- q.KeyDown+=(s,e)=>{if(e.Key==Key.Enter){delay.Stop();cur.Search=q.Text;cur.Deep=q.Text!="";Load(cur);}if(e.Key==Key.Escape){q.Clear();cur.List.Focus();}};
+ delay.Tick+=(s,e)=>{delay.Stop();if(cur.Overview){if(q.Text=="")return;SearchHome(q,false);return;}cur.Search=q.Text;if(cur.Deep){cur.Deep=false;Load(cur);}else Refresh(cur);};
+ q.KeyDown+=(s,e)=>{if(e.Key==Key.Enter){delay.Stop();if(cur.Overview){SearchHome(q,true);return;}cur.Search=q.Text;cur.Deep=q.Text!="";Load(cur);}if(e.Key==Key.Escape){q.Clear();cur.List.Focus();}};
  Get<Button>("Clear").Click+=(s,e)=>q.Clear();
  win.SizeChanged+=(s,e)=>Layout();win.PreviewKeyDown+=Keys;
- win.PreviewMouseDown+=(s,e)=>{if(e.ChangedButton==MouseButton.XButton1||e.ChangedButton==MouseButton.XButton2){e.Handled=true;Safe(()=>History(e.ChangedButton==MouseButton.XButton1));}};win.Closed+=(s,e)=>{foreach(var t in tabs){t.One.Stop();if(t.Two!=null)t.Two.Stop();}ResetPreview();};
+ win.PreviewTextInput+=JumpByName;
+ var search=Get<Border>("SearchBox");
+ search.MouseLeftButtonDown+=(s,e)=>{q.Focus();e.Handled=true;};
+ q.GotKeyboardFocus+=(s,e)=>search.SetResourceReference(Border.BorderBrushProperty,"Brand");
+ q.LostKeyboardFocus+=(s,e)=>search.SetResourceReference(Border.BorderBrushProperty,"Edge");
+ win.ContentRendered+=(s,e)=>{if(disks.Count==0)ReadDrives();};
+ win.PreviewMouseDown+=(s,e)=>{if(e.ChangedButton==MouseButton.XButton1||e.ChangedButton==MouseButton.XButton2){e.Handled=true;Safe(()=>History(e.ChangedButton==MouseButton.XButton1));}};win.Closed+=(s,e)=>{StoreVisits();foreach(var t in tabs){t.One.Stop();if(t.Two!=null)t.Two.Stop();}ResetPreview();};
  win.MouseDown+=(s,e)=>{if(e.ChangedButton==MouseButton.XButton1||e.ChangedButton==MouseButton.XButton2)Safe(()=>History(e.ChangedButton==MouseButton.XButton1));};
  }
- void TogglePreview(){info=!info;Layout();Preview();}
+ void TogglePreview(){if(cur.Overview)return;info=!info;Layout();Preview();}
  [STAThread]static void Main(string[] args){
  var app=new Application{ShutdownMode=ShutdownMode.OnMainWindowClose};var a=new App();
  try{using(var x=typeof(App).Assembly.GetManifestResourceStream("Main.xaml"))a.win=(Window)System.Windows.Markup.XamlReader.Load(x);

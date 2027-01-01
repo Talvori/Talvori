@@ -2,8 +2,8 @@
 AppId={{44E5D568-748E-4F37-B417-4B1CE55AFBEC}
 AppName=Talvori
 AppPublisher=Talvori
-AppVersion=1.4.1
-VersionInfoVersion=1.4.1.0
+AppVersion=1.5.0
+VersionInfoVersion=1.5.0.0
 AppCopyright=Copyright © 2026 Talvori
 AppPublisherURL=https://talvori.github.io/
 AppSupportURL=https://github.com/Talvori/Talvori/issues
@@ -20,13 +20,16 @@ UninstallDisplayIcon={app}\Talvori.exe
 Compression=lzma2
 SolidCompression=yes
 OutputDir=.
-OutputBaseFilename=Talvori-1.4.1-Setup-x64
+OutputBaseFilename=Talvori-1.5.0-Setup-x64
 [Languages]
 Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "fa"; MessagesFile: "Farsi.isl"
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
 [Files]
+Source: "..\dist\ICSharpCode.AvalonEdit.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\dist\AvalonEdit-LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion
+
 Source: "..\dist\Talvori.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\dist\Microsoft.Web.WebView2.*.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\dist\WebView2Loader.dll"; DestDir: "{app}"; Flags: ignoreversion

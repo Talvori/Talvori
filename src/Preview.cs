@@ -26,7 +26,7 @@ using A=System.Action;
 using Forms=System.Windows.Forms;
 partial class App{
  int version;MediaElement player;
- void ResetPreview(){if(widePlayer){widePlayer=false;ResizeInfo();}version++;ClosePage();if(progress!=null){progress.Stop();progress=null;}if(player!=null){player.Close();player=null;}S("Info").Children.Clear();}
+ void ResetPreview(){if(widePlayer){widePlayer=false;ResizeInfo();}version++;ClosePage();if(progress!=null){progress.Stop();progress=null;}if(track!=null){track.Dispose();track=null;}if(player!=null){player.Close();player=null;}S("Info").Children.Clear();}
  TextBlock Line(string content,double size=13,string color="Muted",int margin=9){
  var t=Text(content,size,color);t.TextWrapping=TextWrapping.Wrap;t.Margin=new Thickness(0,margin,0,0);S("Info").Children.Add(t);return t;}
  void Field(string label,string val){
@@ -77,6 +77,8 @@ partial class App{
  var button=new Button{Content=T("Save   Ctrl+S","ذخیره   Ctrl+S"),Background=B("Brand"),Foreground=B("Paper"),Padding=new Thickness(18,0,18,0)};
  DockPanel.SetDock(button,Dock.Right);header.Children.Add(button);
  header.Children.Add(new Border{Background=Paint(f.BadgeColor),CornerRadius=new CornerRadius(8),Padding=new Thickness(12,6,12,6),Child=new TextBlock{Text=f.Badge,Foreground=Brushes.White,FontWeight=FontWeights.Bold}});
+ var copy=new Button{Content=T("Save a copy","ذخیرهٔ کپی"),Margin=new Thickness(0,0,8,0)};
+ DockPanel.SetDock(copy,Dock.Right);header.Children.Add(copy);
  var title=Text(f.Name,17);title.FontWeight=FontWeights.SemiBold;title.Margin=new Thickness(12,0,10,0);title.ToolTip=f.Path;header.Children.Add(title);
  var bar=new WrapPanel{Margin=new Thickness(0,0,0,9)};DockPanel.SetDock(bar,Dock.Top);panel.Children.Add(bar);
  var search=new WrapPanel{Visibility=Visibility.Collapsed,Margin=new Thickness(0,0,0,10)};DockPanel.SetDock(search,Dock.Top);panel.Children.Add(search);
@@ -84,15 +86,45 @@ partial class App{
  var format=Text(enc.WebName.ToUpperInvariant()+"    ·    "+(original.Contains("\r\n")?"CRLF":"LF"),12,"Muted");
  DockPanel.SetDock(format,Dock.Right);footer.Children.Add(format);
  var status=Text("",12,"Muted");footer.Children.Add(status);
- var editor=new TextBox{Text=original,AcceptsReturn=true,AcceptsTab=true,FontFamily=new FontFamily("Cascadia Mono, Consolas"),FontSize=15,BorderThickness=new Thickness(0),Background=B("Paper"),Foreground=B("Ink"),SelectionBrush=B("Brand"),IsInactiveSelectionHighlightEnabled=true,VerticalContentAlignment=VerticalAlignment.Top,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto};
- panel.Children.Add(new Border{Background=B("Paper"),BorderBrush=B("Edge"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(12),Padding=new Thickness(13),Child=editor});
- bool saved=false,dirty=false;
- A update=()=>{
- int pos=editor.CaretIndex,line=editor.GetLineIndexFromCharacterIndex(pos);
- if(line<0)return;
- status.Text=T("Line ","خط ")+(line+1)+T("    Column ","    ستون ")+(pos-editor.GetCharacterIndexFromLineIndex(line)+1)+"    ·    "+editor.SelectionLength+T(" selected"," انتخاب شده")+"    ·    "+editor.FontSize+" px";
+ bool markdown=f.In(".md .markdown"),notebook=f.Ext==".ipynb";
+ var editor=new ICSharpCode.AvalonEdit.TextEditor{
+  Text=original,ShowLineNumbers=true,LineNumbersForeground=B("Muted"),
+  FontFamily=new FontFamily("Cascadia Mono, Consolas"),FontSize=15,Background=B("Paper"),Foreground=B("Ink"),
+  WordWrap=markdown||f.Ext==".txt",Padding=new Thickness(5,6,8,6)
  };
- editor.SelectionChanged+=(s,e)=>update();editor.Loaded+=(s,e)=>{editor.Focus();update();};
+ editor.TextArea.SelectionBrush=B("Tint");
+ editor.TextArea.SelectionForeground=B("Brand");
+ editor.TextArea.Caret.CaretBrush=B("Brand");
+ editor.Options.ConvertTabsToSpaces=true;editor.Options.HighlightCurrentLine=true;
+ var manager=ICSharpCode.AvalonEdit.Highlighting.HighlightingManager.Instance;
+ string ext=notebook?".json":f.In(".ts .tsx .jsx .mjs .cjs")?".js":f.Ext;
+ var syntax=manager.GetDefinitionByExtension(ext);
+ if(syntax!=null){
+  editor.SyntaxHighlighting=syntax;
+  if(dark||markdown)editor.TextArea.TextView.LineTransformers.Add(new StudioInk(dark,markdown,B("Brand")));
+ }
+ copy.Click+=(s,e)=>Safe(()=>{
+  var picker=new Microsoft.Win32.SaveFileDialog{OverwritePrompt=false,InitialDirectory=P.GetDirectoryName(f.Path),FileName=P.GetFileNameWithoutExtension(f.Name)+" - Copy"+f.Ext,DefaultExt=f.Ext,Filter="All files|*.*"};
+  if(picker.ShowDialog(w)!=true)return;
+  if(F.Exists(picker.FileName)){Dialog(w,"Talvori Studio",T("Choose a new name to save a copy.","برای ذخیرهٔ کپی نامی تازه انتخاب کنید."),"OK",null);return;}
+  using(var stream=new FileStream(picker.FileName,FileMode.CreateNew,FileAccess.Write))
+  using(var writer=new StreamWriter(stream,enc))writer.Write(editor.Text);
+  Load(cur);
+ });
+ var canvas=new Grid();
+ canvas.ColumnDefinitions.Add(new ColumnDefinition());
+ var right=new ColumnDefinition{Width=new GridLength(0)};canvas.ColumnDefinitions.Add(right);
+ canvas.Children.Add(editor);
+ panel.Children.Add(new Border{Background=B("Paper"),BorderBrush=B("Edge"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(12),Padding=new Thickness(10),Child=canvas});
+ var reader=new ScrollViewer{VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,Background=B("Rail"),Padding=new Thickness(15)};
+ Grid.SetColumn(reader,1);canvas.Children.Add(reader);
+ bool dirty=false;
+ A update=()=>{
+ int pos=editor.CaretOffset,line=editor.Document.GetLineByOffset(pos).LineNumber-1;
+ if(line<0)return;
+ status.Text=T("Line ","خط ")+(line+1)+T("    Column ","    ستون ")+(pos-editor.Document.GetLineByNumber(line+1).Offset+1)+"    ·    "+editor.SelectionLength+T(" selected"," انتخاب شده")+"    ·    "+editor.FontSize+" px";
+ };
+ editor.TextArea.Caret.PositionChanged+=(s,e)=>update();editor.TextArea.SelectionChanged+=(s,e)=>update();editor.Loaded+=(s,e)=>{editor.Focus();update();};
  editor.TextChanged+=(s,e)=>{if(!dirty){dirty=true;title.Text="●  "+f.Name;}};
  Action<Panel,string,A> tool=(host,label,action)=>{
  var b=new Button{Content=label};b.Click+=(s,e)=>action();host.Children.Add(b);
@@ -107,23 +139,69 @@ partial class App{
  int i=value.IndexOf(find.Text,editor.SelectionStart+editor.SelectionLength,StringComparison.OrdinalIgnoreCase);
  if(i<0)i=value.IndexOf(find.Text,StringComparison.OrdinalIgnoreCase);
  result.Text=i<0?T("No match","پیدا نشد"):"";
- if(i>=0){editor.Select(i,find.Text.Length);editor.ScrollToLine(editor.GetLineIndexFromCharacterIndex(i));}
+ if(i>=0){editor.Select(i,find.Text.Length);editor.ScrollToLine(editor.Document.GetLineByOffset(i).LineNumber);}
  };
  search.Children.Add(find);tool(search,T("Next","بعدی"),next);search.Children.Add(replacement);
  tool(search,T("Replace","جایگزینی"),()=>{
  if(find.Text.Length>0&&string.Equals(editor.SelectedText,find.Text,StringComparison.OrdinalIgnoreCase)){
  int start=editor.SelectionStart;editor.SelectedText=replacement.Text;editor.Select(start+replacement.Text.Length,0);}
  next();});
+ tool(search,T("Replace all","جایگزینی همه"),()=>{
+  string needle=find.Text;if(needle.Length==0)return;
+  string text=editor.Text;int start=0,index,count=0;
+  var resultText=new StringBuilder();
+  while((index=text.IndexOf(needle,start,StringComparison.OrdinalIgnoreCase))>=0){
+   resultText.Append(text,start,index-start).Append(replacement.Text);start=index+needle.Length;count++;
+  }
+  if(count>0)editor.Document.Replace(0,text.Length,resultText.Append(text,start,text.Length-start).ToString());
+  result.Text=count.ToString();
+ });
  tool(search,"×",()=>{search.Visibility=Visibility.Collapsed;editor.Focus();});search.Children.Add(result);
  find.KeyDown+=(s,e)=>{if(e.Key==Key.Enter){e.Handled=true;next();}};
  tool(bar,T("Find   Ctrl+F","جست‌وجو   Ctrl+F"),open);
  tool(bar,T("Undo","واگرد"),()=>editor.Undo());tool(bar,T("Redo","بازگردانی"),()=>editor.Redo());
- tool(bar,T("Wrap lines","شکستن خطوط"),()=>{editor.TextWrapping=editor.TextWrapping==TextWrapping.Wrap?TextWrapping.NoWrap:TextWrapping.Wrap;editor.Focus();});
+ tool(bar,T("Wrap lines","شکستن خطوط"),()=>{editor.WordWrap=!editor.WordWrap;editor.Focus();});
  tool(bar,"RTL / LTR",()=>{editor.FlowDirection=editor.FlowDirection==FlowDirection.LeftToRight?FlowDirection.RightToLeft:FlowDirection.LeftToRight;editor.Focus();});
  tool(bar,"A−",()=>{editor.FontSize=Math.Max(10,editor.FontSize-1);update();});
  tool(bar,"A+",()=>{editor.FontSize=Math.Min(36,editor.FontSize+1);update();});
+ var refresh=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(330)};
+ A render=()=>{
+  refresh.Stop();if(right.Width.Value==0)return;
+  var body=new StackPanel();string value=editor.Text;
+  if(notebook)NotebookView(body,value);
+  else ReadingView(body,value.Substring(0,Math.Min(24000,value.Length)));
+  if(!notebook&&value.Length>24000)body.Children.Add(Text("… 24,000 character preview",12,"Muted"));
+  reader.Content=body;
+ };
+ if(markdown||notebook){
+  refresh.Tick+=(s,e)=>render();
+  editor.TextChanged+=(s,e)=>{refresh.Stop();if(right.Width.Value>0)refresh.Start();};
+  w.Closed+=(s,e)=>refresh.Stop();
+  Action<bool> split=show=>{right.Width=show?new GridLength(1,GridUnitType.Star):new GridLength(0);render();};
+  tool(bar,T("Preview","پیش‌نمایش"),()=>split(right.Width.Value==0));split(true);
+  if(markdown){
+   Action<string,string> surround=(before,after)=>{
+    int offset=editor.SelectionStart,length=editor.SelectionLength;
+    editor.SelectedText=before+editor.SelectedText+after;editor.Select(offset+before.Length,length);editor.Focus();
+   };
+   tool(bar,"H1",()=>surround("# ",""));tool(bar,"B",()=>surround("**","**"));
+   tool(bar,"</>",()=>surround("`","`"));tool(bar,"☐",()=>surround("- [ ] ",""));
+  }
+ }
+ tool(bar,T("Go to line","رفتن به خط"),()=>{
+  int line;if(int.TryParse(Prompt(T("Line","خط"),"1"),out line)&&line>0&&line<=editor.LineCount){
+   editor.CaretOffset=editor.Document.GetLineByNumber(line).Offset;editor.ScrollToLine(line);editor.Focus();
+  }
+ });
+ A focusMode=()=>{
+  var visibility=header.IsVisible?Visibility.Collapsed:Visibility.Visible;
+  header.Visibility=bar.Visibility=footer.Visibility=visibility;editor.Focus();
+ };
+ tool(bar,T("Focus   F11","تمرکز   F11"),focusMode);
  w.PreviewKeyDown+=(s,e)=>{
- if(e.Key==Key.F&&Keyboard.Modifiers==ModifierKeys.Control){e.Handled=true;open();}
+ if(e.Key==Key.F11){e.Handled=true;focusMode();}
+ if(e.Key==Key.Escape&&!search.IsVisible&&!header.IsVisible){e.Handled=true;focusMode();}
+ if((e.Key==Key.F||e.Key==Key.H)&&Keyboard.Modifiers==ModifierKeys.Control){e.Handled=true;open();}
  if(e.Key==Key.F3){e.Handled=true;if(search.IsVisible)next();else open();}
  if(e.Key==Key.Escape&&search.IsVisible){e.Handled=true;search.Visibility=Visibility.Collapsed;editor.Focus();}
  };
@@ -132,11 +210,11 @@ partial class App{
  if((F.GetAttributes(f.Path)&(FileAttributes.ReparsePoint|FileAttributes.ReadOnly))!=0)throw new IOException("Read-only or linked file. Use an external editor.");string temp=P.Combine(P.GetDirectoryName(f.Path),".talvori-"+Guid.NewGuid().ToString("N")+".tmp");try{using(var output=new FileStream(temp,FileMode.CreateNew,FileAccess.Write)){byte[] data=enc.GetBytes(content),bom=enc.GetPreamble();output.Write(bom,0,bom.Length);output.Write(data,0,data.Length);output.Flush(true);}using(var fs=new FileStream(f.Path,FileMode.Open,FileAccess.Read,FileShare.Read|FileShare.Delete)){
  if(F.GetLastWriteTimeUtc(f.Path)!=stamp||fs.Length>2097152)throw new IOException("File changed outside Talvori. Copy your edits before reopening.");
  using(var read=new StreamReader(fs,enc,true,4096,true))if(read.ReadToEnd()!=original)throw new IOException("File changed externally.");
- F.Replace(temp,f.Path,null);}}finally{if(F.Exists(temp))F.Delete(temp);} saved=true;w.Close();Load(cur);});
+ F.Replace(temp,f.Path,null);}}finally{if(F.Exists(temp))F.Delete(temp);} original=content;stamp=F.GetLastWriteTimeUtc(f.Path);dirty=false;title.Text=f.Name;Load(cur);});
  button.Click+=(s,e)=>save();w.PreviewKeyDown+=(s,e)=>{if(e.Key==Key.S&&Keyboard.Modifiers==ModifierKeys.Control){e.Handled=true;save();}};
- string initial=editor.Text;w.Closing+=(s,e)=>{if(!saved&&editor.Text!=initial)e.Cancel=!Dialog(w,"Discard changes?","Your edits have not been saved.","Discard","Keep editing");};FrameDialog(w);Smooth(w);w.ShowDialog();}
+ w.Closing+=(s,e)=>{if(dirty&&editor.Text!=original)e.Cancel=!Dialog(w,"Discard changes?","Your edits have not been saved.","Discard","Keep editing");};FrameDialog(w);Smooth(w);w.ShowDialog();}
  async void Preview(){
- if(rebinding)return;ResetPreview();if(!info)return;int v=version;var p=cur;var host=S("Info");var selected=p.Selection;
+ if(rebinding)return;ResetPreview();if(!info||cur.Overview)return;int v=version;var p=cur;var host=S("Info");var selected=p.Selection;
  if(selected.Length!=1){Summary(selected.Length==0?p.List.Items.Cast<Entry>().ToArray():selected,selected.Length>0);return;}
  var f=selected[0];Fade(host);bool edit=false;
  try{
@@ -159,13 +237,13 @@ partial class App{
  string content=await Task.Run(()=>Office(f));if(v!=version)return;ShowText(content);
  }else if(f.In(".html .htm .xhtml")){
  WebPreview(f,v);edit=f.Bytes<=2097152;
- }else if(f.In(".txt .md .json .xml .yaml .yml .ini .log .csv .js .jsx .ts .tsx .css .markdown .py .cs .cpp .c .h .java .go .rs .sql .ps1 .bat .cmd .svg .toml .srt .config .xaml .sh .php .rb .vue .jsx .mjs .cjs .jsonc .env .scss .sass .hpp .swift .kt .dart .lua .tsv .psm1 .bash .gradle .gitignore .rtf .tex")||f.Ext==""){
- string content=await Task.Run(()=>{Encoding enc;return ReadText(f.Path,out enc);});if(v!=version)return;DocumentPreview(f,content);Field("Lines",(content.Count(c=>c=='\n')+1).ToString("N0"));Field("Characters",content.Length.ToString("N0"));edit=true;
+ }else if(Notes(f)||Code(f)||f.Ext==".rtf"||f.Ext==""){
+ string content=await Task.Run(()=>{Encoding enc;return ReadText(f.Path,out enc);});if(v!=version)return;if(f.Ext==".ipynb"){var body=new StackPanel();host.Children.Add(body);NotebookView(body,content);}else DocumentPreview(f,content);Field("Lines",(content.Count(c=>c=='\n')+1).ToString("N0"));Field("Characters",content.Length.ToString("N0"));edit=true;
  }else Hero(f.Ext.TrimStart('.').ToUpperInvariant(),f.Size,f.Glyph);
  }
  }catch(Exception ex){if(v!=version)return;Line("Preview unavailable. "+ex.GetBaseException().Message,12);}
  if(v!=version)return;var name=Line(f.Name,17,"Ink",16);name.FontWeight=FontWeights.SemiBold;
- var actions=Actions();var open=Btn(actions,"\uE8A7","Open","Open in default app",()=>Open(f.Path));Mark(open,true);
+ var actions=Actions();var open=Btn(actions,"\uE8A7","Open","Open",()=>Open(f.Path));Mark(open,true);
  if(edit)Btn(actions,"\uE70F","Edit","Edit text",()=>Edit(f));else if(f.Dir)Btn(actions,"\uE718","Pin","Pin to sidebar",()=>Pin(f.Path));
  Btn(actions,"\uE8C8","","Copy path",()=>Clipboard.SetText(f.Path));
  Field("Size",f.Bytes<0?f.Size:f.Bytes.ToString("N0")+" bytes");Field("Type",f.Dir?"Folder":f.Ext);Field("Modified",f.Time.ToString("g"));if(f.Partial)Line("Partial size • "+f.Note);Line(P.GetDirectoryName(f.Path),12);

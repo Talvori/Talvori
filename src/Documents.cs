@@ -7,6 +7,42 @@ using System.Windows.Documents;
 using System.Windows.Media;
 
 partial class App {
+ sealed class StudioInk:ICSharpCode.AvalonEdit.Rendering.DocumentColorizingTransformer {
+  readonly bool night,markdown;
+  readonly Brush accent;
+  public StudioInk(bool dark,bool md,Brush brand){night=dark;markdown=md;accent=brand;}
+  protected override void ColorizeLine(ICSharpCode.AvalonEdit.Document.DocumentLine line){
+   if(markdown&&line.Length>0&&CurrentContext.Document.GetCharAt(line.Offset)=='#'){
+    ChangeLinePart(line.Offset,line.EndOffset,part=>part.TextRunProperties.SetForegroundBrush(accent));
+    return;
+   }
+   if(!night)return;
+   ChangeLinePart(line.Offset,line.EndOffset,part=>{
+    var brush=part.TextRunProperties.ForegroundBrush as SolidColorBrush;
+    if(brush==null)return;
+    var c=brush.Color;
+    if(c.R*.3+c.G*.59+c.B*.11<125)
+     part.TextRunProperties.SetForegroundBrush(new SolidColorBrush(Color.FromRgb((byte)(128+c.R/2),(byte)(145+c.G* .43),(byte)(145+c.B*.43))));
+   });
+  }
+ }
+ void NotebookView(StackPanel body,string value){
+  // Render only source cells. Outputs, scripts, attachments and metadata stay inert.
+  try{
+   var cells=Windows.Data.Json.JsonObject.Parse(value).GetNamedArray("cells");
+   int i=0,remaining=24000;
+   foreach(var item in cells){
+    var cell=item.GetObject();string kind=cell.GetNamedString("cell_type");
+    if(++i>40||remaining<1){body.Children.Add(Text("… Preview limit"));break;}
+    var raw=cell.GetNamedValue("source");
+    string source=raw.ValueType==Windows.Data.Json.JsonValueType.String?raw.GetString():string.Concat(raw.GetArray().Select(x=>x.GetString()));
+    source=source.Substring(0,Math.Min(remaining,source.Length));remaining-=source.Length;
+    var heading=Text(i.ToString("00")+"    "+kind,12,"Brand");
+    heading.Margin=new Thickness(0,14,0,6);body.Children.Add(heading);
+    if(kind=="markdown")ReadingView(body,source);else CodeView(body,source);
+   }
+  }catch(Exception){body.Children.Add(Text(T("Check notebook JSON","ساختار JSON دفترچه را بررسی کنید"),12,"Muted"));}
+ }
  void DocumentPreview(Entry f,string text){
   bool markdown=f.In(".md .markdown");
   if(!markdown&&f.In(".txt .log .srt")){ShowText(text);return;}

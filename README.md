@@ -1,56 +1,109 @@
-﻿![Talvori for Windows](media/banner.png)
+<p align="center"><a href="README.md">English</a>　·　<a href="README.fa.md">فارسی</a></p>
 
-# Talvori
+![Talvori 1.5.0](media/banner.png)
 
-[فارسی](README.fa.md) · [Website](https://talvori.github.io/) · [User guide](https://talvori.github.io/guide.html#en) · [Release notes](https://github.com/Talvori/Talvori/releases)
+<div dir="ltr">
 
-A Windows file manager with folder sizes in the file list. Compare two directories, preview a document and find duplicate files without leaving your workspace.
+# Talvori · File manager for Windows
 
-**[Download the x64 installer](https://github.com/Talvori/Talvori/releases/download/v1.4.1/Talvori-1.4.1-Setup-x64.exe)** · [Portable ZIP](https://github.com/Talvori/Talvori/releases/download/v1.4.1/Talvori-1.4.1-Portable-x64.zip) · [SHA-256](https://github.com/Talvori/Talvori/releases/download/v1.4.1/SHA256SUMS.txt)
+See folder sizes, compare two folders and edit notes or code in one Windows file manager.
 
-Windows 10/11 x64 with .NET Framework 4.8. HTML rendering needs the Microsoft Edge WebView2 Runtime. Packages are unsigned. Install for the current user or extract the entire ZIP and run `Talvori.exe`. Both builds store preferences and pinned folders in `%LOCALAPPDATA%\OrbitExplorer`.
+**[Download for Windows · 1.5.0](https://github.com/Talvori/Talvori/releases/download/v1.5.0/Talvori-1.5.0-Setup-x64.exe)**　·　[Portable ZIP](https://github.com/Talvori/Talvori/releases/download/v1.5.0/Talvori-1.5.0-Portable-x64.zip)　·　[SHA-256](https://github.com/Talvori/Talvori/releases/download/v1.5.0/SHA256SUMS.txt)
 
-![Folder sizes and inspector](media/light.png)
+[Explore features](https://talvori.github.io/)　·　[User guide](https://talvori.github.io/guide.html#en)　·　[Release notes](https://github.com/Talvori/Talvori/releases/tag/v1.5.0)　·　[Report an issue](https://github.com/Talvori/Talvori/issues)
 
-## Try it
+Windows 10 or 11 · x64 · .NET Framework 4.8
 
-Use the sidebar Recycle Bin to filter deleted items, restore a selection or empty the entire bin. Right-click a file for Open With, permissions, attributes, shortcuts and SHA-256. Open With applies once. Permission changes use your current account. When names collide, keep both or skip. Replace is offered for individual regular files. Existing folders are kept separate.
+![Start with the folders you actually use](media/home.png)
 
-| Action | Shortcut |
-| --- | --- |
-| Filter the current folder, then press Enter to include subfolders | Ctrl + F |
-| New window or reopen a closed folder | Ctrl + N / Ctrl + Shift + T |
-| Copy paths or invert selection | Ctrl + Shift + C / Ctrl + I |
-| Open a location | Ctrl + L |
-| Open or close a tab | Ctrl + T / Ctrl + W |
-| Toggle two panes | F6 |
-| Toggle the inspector or gallery | Alt + P / Ctrl + G |
-| Recalculate folder sizes | F5 |
-| Show hidden items | Ctrl + H |
-| Settings or offline help | Ctrl + , / F1 |
+Check free space across local drives, reopen frequent folders and pin files or folders. Home loads without scanning your whole profile. `Alt + Home`
 
-Select several items and press F2 to preview numbered names while keeping extensions. Right-click to copy or move to a folder. Search with *.py, file?.txt or modified:2026-12-29. Ctrl+I inverts selection. Ctrl+Shift+T reopens the active folder of a closed tab.
+## Jump straight to a file
 
-Try `ext:pdf >5mb -draft`. Open **More tools** to compare folders or find nonempty duplicate files by size and SHA-256. A ≥ prefix marks partial totals. Search results containing both folders and their children can overlap.
+| Shortcut or query | What it does |
+|---|---|
+| `Ctrl + F` | Filter this folder. Press Enter to include subfolders. From Home, search starts in the user profile. |
+| `ext:pdf >5mb -draft` | Find PDFs over 5 MiB and skip names containing draft. |
+| `S · S · S` | Repeat a letter to cycle through matching names. Type a prefix quickly for a closer match. |
+| `Ctrl + Shift + T` | Reopen a closed folder tab. |
+| `Ctrl + L` | Enter a path or launch cmd, powershell or code . in the current folder. |
+| `Ctrl + Shift + C` | Copy selected paths. |
 
-## Make it yours
+## Which folder filled the drive?
 
-Choose a theme, accent, density, startup folder, sort order, search delay, scan concurrency, refresh interval, media volume and HTML source preference. Restart after changing the interface language. Some advanced dialogs remain in English.
+Sort by Size to bring large folders to the top. The inspector groups files by type and lists the biggest items. A ≥ sign marks a partial total. `F5`
 
-![Settings](media/settings.png)
+![Storage · Which folder filled the drive?](media/storage.png)
+
+## Keep the destination in sight
+
+Open two folders side by side. Compare sizes and dates or check file contents before moving a project. Pause, resume or cancel a transfer. `F6`
+
+![Split view · Keep the destination in sight](media/dual.png)
+
+**Find duplicates**　Under More tools, find nonempty files with the same size and SHA-256. Double-click a match to reveal it. Review copies before deleting.
+
+## Write on one side, read on the other
+
+Edit a Markdown note in Talvori Studio. Watch headings, lists and quotes take shape as you type. Switch text direction for Persian and English. `Ctrl + S`
+
+![Markdown · Write on one side, read on the other](media/markdown.png)
+
+## Make a quick fix in Studio
+
+Jump to a line, highlight syntax and replace matches across the file. Pick Studio or your default app the first time you open code. Change it later in Settings under Preview. `F11`
+
+![Code · Make a quick fix in Studio](media/code.png)
+
+## Look inside a Jupyter notebook
+
+Edit the JSON of an .ipynb file with a preview of Markdown and code cells beside it. Studio does not run cells or render their outputs. `Ctrl + H`
+
+![Notebooks · Look inside a Jupyter notebook](media/notebook.png)
+
+## Find a moment in a recording
+
+Select an audio file to see its duration. Seek, repeat or adjust playback speed in the inspector. Playback uses Windows media codecs. `Alt + P`
+
+![Audio · Find a moment in a recording](media/player.png)
+
+## Switch from details to thumbnails
+
+Browse up to 1,200 items as tiles. Preview images, PDFs and documents before opening them. Filter a larger folder first. `Ctrl + G`
+
+![Gallery · Switch from details to thumbnails](media/tiles.png)
+
+## Install and update
+
+Run the per-user installer or extract the entire ZIP and open Talvori.exe. Both packages are unsigned. Compare the SHA-256 of your download with the published checksums. HTML previews require the Edge WebView2 Runtime.
+
+```powershell
+Get-FileHash .\Talvori-1.5.0-Setup-x64.exe -Algorithm SHA256
+```
+
+Settings, pins and up to 60 folder paths with visit counts are stored locally in %LOCALAPPDATA%\OrbitExplorer. Clear folder history from Home. Studio edits text files up to 2 MiB.
 
 ## Build and test
 
-On x64 Windows with .NET Framework 4.8 and Windows metadata installed, run `src\build.cmd` from the repository root. The executable, guide, notice and WebView2 SDK dependencies are written to `dist`. Build the installer with Inno Setup 6.5+ using `ISCC release\setup.iss`.
+On x64 Windows with .NET Framework 4.8 and Windows metadata, run the following in PowerShell 7. Inno Setup 6.5+ is only needed to compile the installer.
 
-The shell integration test `tests/shell.ps1` recycles and restores a unique temporary file and tests conflict choices on temporary copies.
+```powershell
+.\src\build.cmd
+.\dist\Talvori.exe
+ISCC .\release\setup.iss
+```
 
-Run these scripts individually in PowerShell 7 on an interactive Windows desktop after building. They create sample files under the temporary directory.
+Run each script from the repository root in a separate PowerShell session on an interactive Windows desktop. Tests create temporary files. The shell test recycles and restores a temporary file.
 
-- `./tests/smoke.ps1` checks settings persistence, folder icons, resize behavior and file watchers.
-- `./tests/page.ps1` checks WebView2 rendering, desktop sizing and disposal.
-- `./tests/transfer.ps1` exercises copy, pause, resume, cancellation and move.
+- [smoke.ps1](tests/smoke.ps1) · Home, Studio, navigation, settings and file watchers. Set TALVORI_FFMPEG to an FFmpeg executable to test silent MP3, M4A and WAV fixtures.
+- [page.ps1](tests/page.ps1) · WebView2
+- [shell.ps1](tests/shell.ps1) · Recycle Bin and name conflicts
+- [transfer.ps1](tests/transfer.ps1) · Copy, pause, resume, cancel and move
 
-## Credits
+## Credits and terms
 
-© 2026 Talvori. All rights reserved. Source is public for inspection. [WebView2 SDK terms](src/webview/LICENSE.txt) apply to the bundled Microsoft components. [Farsi installer translation](https://github.com/jrsoftware/issrc/blob/main/Files/Languages/Unofficial/Farsi.isl) by the Inno Setup translation contributors.
+© Talvori. All rights reserved. Source is public for inspection.
+
+[AvalonEdit 6.3.1.120](src/AvalonEdit-LICENSE.txt) · [WebView2 SDK](src/webview/LICENSE.txt) · [Inno Setup فارسی](https://github.com/jrsoftware/issrc/blob/main/Files/Languages/Unofficial/Farsi.isl)
+
+</div>

@@ -39,7 +39,8 @@ partial class App {
  ScrollViewer.SetHorizontalScrollBarVisibility(l,ScrollBarVisibility.Disabled);VirtualizingPanel.SetScrollUnit(l,ScrollUnit.Pixel);VirtualizingPanel.SetVirtualizationMode(l,VirtualizationMode.Recycling);
  dock.Children.Add(l);p.Empty=Text("",14,"Muted");p.Empty.IsHitTestVisible=false;p.Empty.HorizontalAlignment=HorizontalAlignment.Center;p.Empty.VerticalAlignment=VerticalAlignment.Center;p.Frame.Children.Add(p.Empty);
  p.Frame.PreviewMouseDown+=(s,e)=>{if(cur!=p)Focus(p);};
- l.SizeChanged+=(s,e)=>{int w=l.ActualWidth>480?132:0;p.Date.Visibility=w>0?Visibility.Visible:Visibility.Collapsed;foreach(var f in p.All)if(f.Width!=w){f.Width=w;f.Changed();}};
+ l.IsTextSearchEnabled=false;bool dateVisible=true;
+ l.SizeChanged+=(s,e)=>{if(dateVisible==(l.ActualWidth>480))return;dateVisible=!dateVisible;int w=dateVisible?132:0;p.Date.Visibility=w>0?Visibility.Visible:Visibility.Collapsed;foreach(var f in p.All)if(f.Width!=w){f.Width=w;f.Changed();}};
  l.SelectionChanged+=(s,e)=>{if(!rebinding&&tab!=null&&cur==p){Stats();Preview();}};
  Func<DependencyObject,Entry> hit=o=>{var item=ItemsControl.ContainerFromElement(l,o) as ListBoxItem;return item==null?null:item.DataContext as Entry;};
  l.MouseDoubleClick+=(s,e)=>{var r=hit(e.OriginalSource as DependencyObject);if(e.ChangedButton==MouseButton.Left&&r!=null)Safe(()=>Open(r.Path));};
@@ -65,8 +66,10 @@ partial class App {
  return j==pattern.Length;
  }
  bool Match(Entry f,string q){
- foreach(var term in q.Split(new[]{' '},StringSplitOptions.RemoveEmptyEntries)){
- string x=term.ToLowerInvariant();
+ return MatchTerms(f,Terms(q));}
+ static string[] Terms(string query){return query.ToLowerInvariant().Split(new[]{' '},StringSplitOptions.RemoveEmptyEntries);}
+ bool MatchTerms(Entry f,string[] terms){
+ foreach(var x in terms){
  if(x.StartsWith("ext:")){if(f.Ext!="."+x.Substring(4).TrimStart('.'))return false;}
  else if(x.StartsWith("type:")){if(!f.Kind.ToLowerInvariant().StartsWith(x.Substring(5)))return false;}
  else if(x.StartsWith(">")||x.StartsWith("<")){
@@ -87,6 +90,7 @@ partial class App {
  }return true;}
  [DllImport("shlwapi.dll",CharSet=CharSet.Unicode)]static extern int StrCmpLogicalW(string s,string t);
  void Gallery(Pane p){
+ if(p.Overview)return;
  if(!p.Tiles&&p.List.Items.Count>1200){Dialog(win,"Gallery","Filter to 1,200 items or fewer for gallery view.","OK",null);return;}
  p.Tiles=!p.Tiles;p.Head.Visibility=p.Tiles?Visibility.Collapsed:Visibility.Visible;
  p.List.ItemsPanel=(ItemsPanelTemplate)win.Resources[p.Tiles?"Tiles":"Rows"];
@@ -121,10 +125,12 @@ partial class App {
  }catch(OperationCanceledException){return;}catch{f.ThumbFailed=true;}
  finally{f.ThumbPending=false;}
  }
- } void Refresh(Pane p){
- var sel=p.Selection;var items=p.All.Where(f=>Match(f,p.Search)).Where(f=>{
+ } void Refresh(Pane p,bool sorted=false){
+ if(p.Overview){DrawHome(p);return;}
+ var terms=Terms(p.Search);var sel=p.Selection;var items=(terms.Length==0?p.All:p.All.Where(f=>MatchTerms(f,terms))).Where(f=>{
  switch(p.Filter){case "All":return true;case "Today":return f.Time.Date==DateTime.Today;case "Last 7 days":return f.Time>=DateTime.Now.AddDays(-7);case "Over 100 MiB":return f.Bytes>104857600;case "Over 1 GiB":return f.Bytes>1073741824;case "Empty":return f.Bytes==0;default:return f.Kind==p.Filter;}}).ToList();
- items.Sort((x,y)=>{if((On("folders")||p.Sort=="Name")&&x.Dir!=y.Dir)return x.Dir?-1:1;int k=p.Sort=="Type"?StringComparer.OrdinalIgnoreCase.Compare(x.Ext,y.Ext):p.Sort=="Size"?x.Bytes.CompareTo(y.Bytes):p.Sort=="Modified"?x.Time.CompareTo(y.Time):0;if(k==0)k=StrCmpLogicalW(x.Name,y.Name);return p.Desc?-k:k;});
+ bool foldersFirst=On("folders")||p.Sort=="Name";
+ if(!sorted)items.Sort((x,y)=>{if(foldersFirst&&x.Dir!=y.Dir)return x.Dir?-1:1;int k=p.Sort=="Type"?StringComparer.OrdinalIgnoreCase.Compare(x.Ext,y.Ext):p.Sort=="Size"?x.Bytes.CompareTo(y.Bytes):p.Sort=="Modified"?x.Time.CompareTo(y.Time):0;if(k==0)k=StrCmpLogicalW(x.Name,y.Name);return p.Desc?-k:k;});
  p.Name.Content=L("Name")+Arrow(p,"Name");p.Size.Content=L("Size")+Arrow(p,"Size");p.Date.Content=L("Modified")+Arrow(p,"Modified");
  p.Empty.Text=items.Count>0?"":p.Busy?"Searching…":p.Errors>0?"Some items were inaccessible":p.Filter!="All"||p.Search!=""?"No matches":"This folder is empty";
  p.Empty.Text=L(p.Empty.Text);var view=Child<ScrollViewer>(p.List);double offset=view==null?0:view.VerticalOffset;
@@ -138,7 +144,7 @@ partial class App {
  string Arrow(Pane p,string sort){return p.Sort==sort?(p.Desc?"  ↓":"  ↑"):"";}
  string LItems(){return words.Count>0?" مورد":" items";}
  void Stats(){
- if(cur==null||rebinding)return;var p=cur;var sel=p.Selection;
+ if(cur==null||rebinding)return;var p=cur;if(p.Overview){Get<TextBlock>("Status").Text=L("Home");Get<TextBlock>("Hint").Text=T("Ctrl + F   Search user folder","Ctrl + F   جست‌وجوی پوشهٔ کاربر");return;}var sel=p.Selection;
  Get<TextBlock>("Status").Text="  "+p.List.Items.Count.ToString("N0")+LItems()+(p.Deep?T("  •  Subfolders","  •  زیرپوشه‌ها"):"")+(sel.Length==0?"":"     "+sel.Length+T(" selected   "," انتخاب شده   ")+Size(sel.Sum(f=>Math.Max(0,f.Bytes))))+(p.Errors==0?"":"    "+p.Errors+T(" skipped"," رد شده"))+(p.Filter=="All"?"":"    "+L(p.Filter))+(hidden?T("   •   Hidden on","   •   نمایش موارد مخفی"):"");
  Get<TextBlock>("Hint").Text=p.Busy?L("Searching…"):p.Pending>0?T("Calculating sizes  ·  ","محاسبه حجم  ·  ")+p.Pending:T("Ctrl + L   Path       F6   Split       Space   Preview   ","Ctrl + L   مسیر       F6   دو پنل       Space   پیش‌نمایش");}
  void Watch(Pane p,CancellationToken ct){
@@ -156,12 +162,15 @@ partial class App {
  w.Created+=(s,e)=>tick(e.Name);w.Deleted+=(s,e)=>tick(e.Name);w.Renamed+=(s,e)=>{tick(e.Name);tick(e.OldName);};w.Changed+=(s,e)=>tick(e.Name);w.Error+=(s,e)=>tick("");w.EnableRaisingEvents=true;
  }catch{changed.TryAdd("",0);}}
  async void Load(Pane p,bool incremental=false){
+ if(p.Overview){p.Stop();p.Busy=false;p.Pending=p.Errors=0;DrawHome(p);return;}
+ if(p.Cards!=null){p.Frame.Children.Remove(p.Cards);p.Cards=null;p.Frame.Children[0].Visibility=Visibility.Visible;}
  var dirty=p.Dirty;
  bool timed=refreshSeconds>0;
  bool invalidateAll=timed&&incremental&&dirty!=null&&dirty.ContainsKey("");
  p.Stop();var ct=(p.Work=new CancellationTokenSource()).Token;string root=p.Path,q=p.Search;bool deep=p.Deep,show=hidden;
  p.Pending=0;p.Errors=0;p.Busy=true;if(!incremental)p.Empty.Text="Loading…";int errors=0;Watch(p,ct);
- var entries=new List<Entry>();
+ bool byName=p.Sort=="Name",descending=p.Desc;
+ var terms=Terms(q);var entries=new List<Entry>();
  try{
  await Task.Run(()=>{
  var dirs=new Stack<DirectoryInfo>();dirs.Push(new DirectoryInfo(root));
@@ -169,10 +178,15 @@ partial class App {
  try{foreach(var file in d.EnumerateFileSystemInfos()){
  ct.ThrowIfCancellationRequested();try{var f=new Entry(file);if(!show&&f.Hidden)continue;
  if(deep&&f.Dir&&!f.Link)dirs.Push((DirectoryInfo)file);
- if(!deep||Match(f,q)||f.Dir&&(q.Contains(">")||q.Contains("<")))entries.Add(f);
+ if(!deep||MatchTerms(f,terms)||f.Dir&&(q.Contains(">")||q.Contains("<")))entries.Add(f);
  }catch(IOException){errors++;}}
  }catch(UnauthorizedAccessException){errors++;}catch(IOException){errors++;}
  }
+ // Do the default natural sort on the enumeration thread.
+ if(byName)entries.Sort((a,b)=>{
+  if(a.Dir!=b.Dir)return a.Dir?-1:1;
+  int result=StrCmpLogicalW(a.Name,b.Name);return descending?-result:result;
+ });
  },ct);
  if(ct.IsCancellationRequested)return;p.Errors=errors;
  var rescan=new HashSet<Entry>();
@@ -191,7 +205,7 @@ partial class App {
  if(!timed&&f.Dir&&!f.Link&&f.Bytes<0)RestoreSize(f);
  }
  var jobs=entries.Where(f=>f.Dir&&!f.Link&&(f.Bytes<0||rescan.Contains(f))).ToList();p.Pending=jobs.Count;
- Refresh(p);if(jobs.Count==0){Shares(p,false);return;}
+ Refresh(p,byName&&p.Sort=="Name"&&p.Desc==descending);if(jobs.Count==0){Shares(p,false);return;}
  int index=-1;var updates=new System.Collections.Concurrent.ConcurrentQueue<Tuple<Entry,Scan.Result>>();
  var tasks=Enumerable.Range(0,Math.Min(On("threads")?prefs["threads"]:3,jobs.Count)).Select(i=>Task.Run(async ()=>{
  await workers.WaitAsync(ct);try{int j;while((j=Interlocked.Increment(ref index))<jobs.Count){ct.ThrowIfCancellationRequested();var f=jobs[j];updates.Enqueue(Tuple.Create(f,Scan.Count(f.Path,ct)));}}finally{workers.Release();}},ct)).ToArray();

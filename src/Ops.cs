@@ -30,7 +30,7 @@ partial class App{
  void RestoreFolder(){
  while(closedFolders.Count>0){
  string path=closedFolders.Pop();
- if(D.Exists(path)){NewTab(path);return;}
+ if(path==Dashboard||D.Exists(path)){NewTab(path);return;}
  }
  Dialog(win,L("New tab  Ctrl+T"),T("No closed folders available.","پوشهٔ بسته‌شده‌ای در دسترس نیست."),"OK",null);
  }
@@ -132,13 +132,34 @@ partial class App{
  }}catch(Exception ex){throw new IOException(done+" / "+files.Length+"\n"+ex.Message);}
  finally{Load(cur);}
  }
- void Open(string path){if(D.Exists(path))Go(cur,path);else Process.Start(new ProcessStartInfo(path){UseShellExecute=true});}
+ static bool Notes(Entry f){return f.In(".txt .md .markdown .ipynb .log");}
+ static bool Code(Entry f){
+  return f.In(".json .xml .yaml .yml .ini .csv .js .jsx .ts .tsx .css .py .cs .cpp .c .h .java .go .rs .sql .ps1 .bat .cmd .svg .toml .srt .config .xaml .sh .php .rb .vue .mjs .cjs .jsonc .env .scss .sass .hpp .swift .kt .dart .lua .tsv .psm1 .bash .gradle .gitignore .tex .html .htm .xhtml .csproj .fs .r .vb .pl .jsx .psd1");
+ }
+ void Open(string path){
+  if(D.Exists(path)){Go(cur,path);return;}
+  var file=new Entry(new FileInfo(path));
+  if(!file.Link&&(Notes(file)||Code(file))){
+   if(Code(file)&&!On("editor")){
+    bool external=false;
+    bool studio=Dialog(win,"Talvori Studio",T("Where should code files open? You can change this in Settings › Preview. Your default app may run scripts.","فایل‌های کد کجا باز شوند؟ در تنظیمات پیش‌نمایش قابل تغییر است. برنامهٔ پیش‌فرض ممکن است اسکریپت را اجرا کند."),"Talvori Studio",T("System default","پیش‌فرض سیستم"),()=>external=true);
+    if(!studio&&!external)return;
+    prefs["editor"]=studio?1:2;Save();
+   }
+   if(Notes(file)||prefs["editor"]==1){
+    if(file.Bytes<=2097152){Edit(file);return;}
+    if(!Dialog(win,"Talvori Studio",T("Over the 2 MiB editor limit. Open with the system default?","حجم بیش از ۲ مگابایت است. با برنامهٔ پیش‌فرض باز شود؟"),L("Open"),L("Cancel")))return;
+   }
+  }
+  Process.Start(new ProcessStartInfo(path){UseShellExecute=true});
+ }
  void Context(){
  var f=cur.Selected;if(f==null){Menu(null,"New folder",(A)(()=>Create(true)),"Paste",(A)Paste,"Refresh",(A)ReloadSizes,"Pin this folder",(A)(()=>Pin(cur.Path)),"Open terminal",(A)Terminal,"Open in Explorer",(A)(()=>Process.Start("explorer.exe","\""+cur.Path+"\"")));return;}
  var m=new List<object>{"Open",(A)(()=>Open(f.Path))};
  m.AddRange(new object[]{T("Copy to…","کپی در…"),(A)(()=>PickTransfer(false)),T("Move to…","انتقال به…"),(A)(()=>PickTransfer(true))});
  if(f.Dir)m.AddRange(new object[]{"Open in new tab",(A)(()=>NewTab(f.Path)),"Pin to sidebar",(A)(()=>Pin(f.Path))});
- else m.AddRange(new object[]{"Open with…",(A)(()=>OpenWith(f))});
+ else m.AddRange(new object[]{T("Pin to sidebar","سنجاق به نوار کناری"),(A)(()=>Pin(f.Path)),"Open with…",(A)(()=>OpenWith(f))});
+ if(!f.Dir&&!f.Link&&(Notes(f)||Code(f)))m.AddRange(new object[]{"Talvori Studio",(A)(()=>Edit(f))});
  if(cur.Selection.Length==1){
   m.AddRange(new object[]{T("Create shortcut","ساخت میان‌بر"),(A)(()=>Shortcut(f))});
   if(!f.Link)m.AddRange(new object[]{T("Attributes","ویژگی‌ها"),(A)(()=>FileFlags(f))});
@@ -148,7 +169,7 @@ partial class App{
  if(tab.Two!=null)m.AddRange(new object[]{"Copy to other pane",(A)(()=>Transfer(cur.Selection.Select(x=>x.Path).ToArray(),(cur==tab.One?tab.Two:tab.One).Path,false))});
  m.AddRange(new object[]{"",null,"Cut     Ctrl+X",(A)(()=>Copy(true)),"Copy     Ctrl+C",(A)(()=>Copy(false)),"Copy path",(A)(()=>Clipboard.SetText(string.Join(Environment.NewLine,cur.Selection.Select(x=>x.Path)))),"Rename     F2",(A)Rename,"Compress to ZIP",(A)Zip,"Move to Recycle Bin",(A)Delete,"",null,"Show in Explorer",(A)(()=>Process.Start("explorer.exe","/select,\""+f.Path+"\"")),"Properties",(A)Details,T("Permissions","مجوزها"),(A)(()=>Permissions(f)),T("Windows properties","ویژگی‌های ویندوز"),(A)(()=>Properties(f.Path))});
  Menu(null,m.ToArray());}
- void More(Button b){Menu(b,"Recycle Bin",(A)Recycle,T("Invert selection   Ctrl+I","وارون کردن انتخاب   Ctrl+I"),(A)SelectInverse,T("Select none","لغو انتخاب"),(A)(()=>cur.List.UnselectAll()),T("Reopen folder   Ctrl+Shift+T","بازگشایی پوشه   Ctrl+Shift+T"),(A)RestoreFolder,T("Sort by type","مرتب‌سازی بر اساس نوع")+Arrow(cur,"Type"),(A)(()=>{cur.Desc=cur.Sort=="Type"&&!cur.Desc;cur.Sort="Type";Refresh(cur);}),"Settings",(A)Settings,"Compare folders…",(A)Compare,"Find duplicates here",(A)Duplicates,"Select all    Ctrl+A",(A)(()=>cur.List.SelectAll()),hidden?"Hide hidden items":"Show hidden items",(A)(()=>{hidden=!hidden;prefs["hidden"]=hidden?1:0;Save();Load(tab.One);if(tab.Two!=null)Load(tab.Two);}),"Pin folder",(A)(()=>Pin(cur.Path)),"Open terminal",(A)Terminal,"Open in Explorer",(A)(()=>Process.Start("explorer.exe","\""+cur.Path+"\"")),"Light / dark",(A)(()=>{dark=!dark;Theme();Save();Preview();}),"Shortcuts and search",(A)(()=>Dialog(win,L("Shortcuts and search"),"Ctrl+T / W   New / close tab\nCtrl+L   Path    •    Ctrl+F   Search\nEnter in search    Include subfolders\next:pdf    type:image    >50mb    <1gb    -exclude\nCtrl+G   Gallery    •    F6   Split    •    Alt+P   Inspector\nCtrl+Shift+N   New folder    •    F2   Rename\nF5   Refresh sizes    •    Ctrl+H   Hidden files\nDrag to copy, Shift+drag to move.\n≥ means unreadable items or skipped links.\nSize bars are relative to the largest item.","OK",null)));}
+ void More(Button b){Menu(b,"Recycle Bin",(A)Recycle,T("Invert selection   Ctrl+I","وارون کردن انتخاب   Ctrl+I"),(A)SelectInverse,T("Select none","لغو انتخاب"),(A)(()=>cur.List.UnselectAll()),T("Reopen folder   Ctrl+Shift+T","بازگشایی پوشه   Ctrl+Shift+T"),(A)RestoreFolder,T("Sort by type","مرتب‌سازی بر اساس نوع")+Arrow(cur,"Type"),(A)(()=>{cur.Desc=cur.Sort=="Type"&&!cur.Desc;cur.Sort="Type";Refresh(cur);}),"Settings",(A)Settings,"Compare folders…",(A)Compare,"Find duplicates here",(A)Duplicates,"Select all    Ctrl+A",(A)(()=>cur.List.SelectAll()),hidden?"Hide hidden items":"Show hidden items",(A)(()=>{hidden=!hidden;prefs["hidden"]=hidden?1:0;Save();Load(tab.One);if(tab.Two!=null)Load(tab.Two);}),"Pin folder",(A)(()=>Pin(cur.Path)),"Open terminal",(A)Terminal,"Open in Explorer",(A)(()=>Process.Start("explorer.exe","\""+cur.Path+"\"")),"Light / dark",(A)(()=>{dark=!dark;Theme();RedrawHome();Side();Save();Preview();}),"Shortcuts and search",(A)(()=>Dialog(win,L("Shortcuts and search"),"Ctrl+T / W   New / close tab\nCtrl+L   Path    •    Ctrl+F   Search\nEnter in search    Include subfolders\next:pdf    type:image    >50mb    <1gb    -exclude\nCtrl+G   Gallery    •    F6   Split    •    Alt+P   Inspector\nCtrl+Shift+N   New folder    •    F2   Rename\nF5   Refresh sizes    •    Ctrl+H   Hidden files\nDrag to copy, Shift+drag to move.\n≥ means unreadable items or skipped links.\nSize bars are relative to the largest item.","OK",null)));}
  void Terminal(){SubmitLocation("powershell");}
  [StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)]struct Exec{public int cb,mask;public IntPtr hwnd;public string verb,file,parameters,dir;public int show;public IntPtr instance,id,cls,key;public uint hot;public IntPtr icon,process;}
  [DllImport("shell32.dll",CharSet=CharSet.Unicode)]static extern bool ShellExecuteEx(ref Exec e);
@@ -207,15 +228,16 @@ partial class App{
  if(e.OriginalSource is TextBox||page!=null&&page.IsKeyboardFocusWithin)return;var k=e.Key==Key.System?e.SystemKey:e.Key;var mods=Keyboard.Modifiers;A a=null;
  if(mods==ModifierKeys.Control)switch(k){case Key.I:a=SelectInverse;break;case Key.E:a=()=>{Get<TextBox>("Query").Focus();Get<TextBox>("Query").SelectAll();};break;
  case Key.N:a=()=>Process.Start(typeof(App).Assembly.Location,"\""+P.Combine(cur.Path,".")+"\"");break;
- case Key.OemComma:a=Settings;break;case Key.G:a=()=>Gallery(cur);break;case Key.T:a=()=>NewTab(cur.Path);break;case Key.W:a=()=>CloseTab(tab);break;case Key.Tab:a=()=>Switch(tabs[(tabs.IndexOf(tab)+1)%tabs.Count]);break;case Key.F:a=()=>{Get<TextBox>("Query").Focus();Get<TextBox>("Query").SelectAll();};break;case Key.L:a=Address;break;case Key.A:a=()=>cur.List.SelectAll();break;case Key.C:a=()=>Copy(false);break;case Key.X:a=()=>Copy(true);break;case Key.V:a=Paste;break;case Key.H:a=()=>{hidden=!hidden;prefs["hidden"]=hidden?1:0;Save();Load(tab.One);if(tab.Two!=null)Load(tab.Two);};break;}
- else if(mods==ModifierKeys.Alt)switch(k){case Key.D:a=Address;break;case Key.Up:a=Up;break;case Key.Left:a=()=>History(true);break;case Key.Right:a=()=>History(false);break;case Key.P:a=TogglePreview;break;case Key.Enter:if(cur.Selected!=null)a=Details;break;}
+ case Key.OemComma:a=Settings;break;case Key.G:a=()=>Gallery(cur);break;case Key.T:a=()=>NewTab(cur.Location);break;case Key.W:a=()=>CloseTab(tab);break;case Key.Tab:a=()=>Switch(tabs[(tabs.IndexOf(tab)+1)%tabs.Count]);break;case Key.F:a=()=>{Get<TextBox>("Query").Focus();Get<TextBox>("Query").SelectAll();};break;case Key.L:a=Address;break;case Key.A:a=()=>cur.List.SelectAll();break;case Key.C:a=()=>Copy(false);break;case Key.X:a=()=>Copy(true);break;case Key.V:a=Paste;break;case Key.H:a=()=>{hidden=!hidden;prefs["hidden"]=hidden?1:0;Save();Load(tab.One);if(tab.Two!=null)Load(tab.Two);};break;}
+ else if(mods==ModifierKeys.Alt)switch(k){case Key.D:a=Address;break;case Key.Home:a=()=>Go(cur,Dashboard);break;case Key.Up:a=Up;break;case Key.Left:a=()=>History(true);break;case Key.Right:a=()=>History(false);break;case Key.P:a=TogglePreview;break;case Key.Enter:if(cur.Selected!=null)a=Details;break;}
  else if(mods==(ModifierKeys.Control|ModifierKeys.Shift)&&k==Key.P)a=()=>SubmitLocation("cmd");
  else if(mods==(ModifierKeys.Control|ModifierKeys.Shift)&&k==Key.K&&codeExe!=null)a=()=>SubmitLocation("code");
  else if(mods==(ModifierKeys.Control|ModifierKeys.Shift)&&k==Key.N)a=()=>Create(true);
  else if(mods==(ModifierKeys.Control|ModifierKeys.Shift)&&k==Key.T)a=RestoreFolder;
  else if(mods==(ModifierKeys.Control|ModifierKeys.Shift)&&k==Key.C&&cur.Selected!=null)a=()=>Clipboard.SetText(string.Join(Environment.NewLine,cur.Selection.Select(x=>x.Path)));
  else if(mods==(ModifierKeys.Control|ModifierKeys.Shift)&&k==Key.Tab)a=()=>Switch(tabs[(tabs.IndexOf(tab)+tabs.Count-1)%tabs.Count]);
- else if(mods==ModifierKeys.None)switch(k){case Key.F3:a=()=>Get<TextBox>("Query").Focus();break;case Key.F4:a=Address;break;case Key.F1:a=Guide;break;case Key.Back:a=Up;break;case Key.F2:a=Rename;break;case Key.F5:a=ReloadSizes;break;case Key.F6:a=Split;break;case Key.Delete:a=Delete;break;case Key.Space:a=TogglePreview;break;case Key.Enter:if(cur.Selected!=null)a=()=>Open(cur.Selected.Path);break;case Key.Escape:a=()=>{cur.Filter="All";Mark(filterBtn,false);Get<TextBox>("Query").Clear();cur.List.UnselectAll();Refresh(cur);};break;}
+ else if(mods==ModifierKeys.None)switch(k){case Key.OemQuestion:case Key.F3:a=()=>Get<TextBox>("Query").Focus();break;case Key.F4:a=Address;break;case Key.F1:a=Guide;break;case Key.Back:a=Up;break;case Key.F2:a=Rename;break;case Key.F5:a=ReloadSizes;break;case Key.F6:a=Split;break;case Key.Delete:a=Delete;break;case Key.Space:a=TogglePreview;break;case Key.Enter:if(cur.Selected!=null)a=()=>Open(cur.Selected.Path);break;case Key.Escape:a=()=>{cur.Filter="All";Mark(filterBtn,false);Get<TextBox>("Query").Clear();cur.List.UnselectAll();Refresh(cur);};break;}
+ if(cur.Overview&&(a==(A)Paste||a==(A)Rename||a==(A)Delete||k==Key.N&&mods==(ModifierKeys.Control|ModifierKeys.Shift)))return;
  if(a!=null){e.Handled=true;Safe(a);}}
 }
 

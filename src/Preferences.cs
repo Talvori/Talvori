@@ -20,7 +20,7 @@ partial class App {
  static readonly int[] times={0,5,10,20,30,60,120}, waits={170,0,350,600}, levels={45,0,10,25,50,75,100};
  static readonly string[] sorts={"Name","Size","Modified","Type"};
  static readonly Dictionary<string,int> limits=new Dictionary<string,int>{
-  {"fa",1},{"accent",3},{"compact",1},{"motion",1},{"start",4},{"max",1},{"split",1},{"noinfo",1},
+  {"side",340},{"editor",2},{"fa",1},{"accent",3},{"compact",1},{"motion",1},{"start",4},{"max",1},{"split",1},{"noinfo",1},
   {"hidden",1},{"sort",3},{"desc",1},{"folders",1},{"wait",3},{"threads",2},{"nothumb",1},{"source",1},{"volume",6},{"bars",1}
  };
  Dictionary<string,int> prefs=limits.ToDictionary(x=>x.Key,x=>0);
@@ -28,6 +28,7 @@ partial class App {
  bool On(string key){return prefs[key]!=0;}
  string T(string en,string fa){return On("fa")?fa:en;}
  string StartFolder(){
+  if(!On("start"))return Dashboard;
   var paths=new[]{home,Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),Path.Combine(home,"Downloads"),Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),custom};
   var path=paths[prefs["start"]];return Directory.Exists(path)?path:home;
  }
@@ -113,11 +114,12 @@ partial class App {
      check("bars","Hide size bars","پنهان کردن نوارهای حجم");
      hint(tr("F5 recalculates folder sizes. Choose one scan for slower disks. Linked folders are skipped.","F5 حجم پوشه‌ها را دوباره محاسبه می‌کند. برای دیسک کند یک اسکن انتخاب کنید. پیوندهای پوشه دنبال نمی‌شوند."));break;
     case 4:
+     list("editor","Code files","فایل‌های کد","Ask once|Talvori Studio|System default","یک بار بپرس|استودیو|برنامهٔ پیش‌فرض");
      list("volume","Initial volume","صدای اولیه","45%|0%|10%|25%|50%|75%|100%","۴۵٪|۰٪|۱۰٪|۲۵٪|۵۰٪|۷۵٪|۱۰۰٪");
      check("source","Open HTML as source first","شروع پیش‌نمایش HTML با کد منبع");check("nothumb","Disable image thumbnails","غیرفعال کردن بندانگشتی تصاویر");
      CheckWidth(body,tr("Reset inspector width","بازنشانی عرض جزئیات"),resetWidth,v=>resetWidth=v);break;
     default:
-     hint("Talvori   1.4.1   ·   Windows x64\n© 2026 Talvori");
+     hint("Talvori   1.5.0   ·   Windows x64\n© 2026 Talvori");
      hint(tr("Settings and pins are stored on this PC.","تنظیمات و پوشه‌های سنجاق‌شده روی همین رایانه ذخیره می‌شوند."));
      Btn(body,"\uE82D",tr("Open guide","راهنمای برنامه"),"F1",Guide);break;
    }
@@ -145,7 +147,7 @@ partial class App {
  }
  void Guide(){System.Diagnostics.Process.Start(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Guide.html"));}
 
- void ReloadSizes(){sizes.Clear();Load(cur);}
+ void ReloadSizes(){ReadDrives();sizes.Clear();Load(cur);}
  void RememberSize(Entry f,Scan.Result result){
   if(sizes.Count>=8192)sizes.Clear();
   sizes[f.Path]=Tuple.Create(f.Time,result);
@@ -165,17 +167,30 @@ partial class App {
   maximumWidth=Math.Max(286,room-(tab.Two==null?355:586));
   double width=widePlayer?Math.Min(win.ActualWidth*.55,780):
      preferredWidth>0?preferredWidth:Math.Min(345,Math.Max(286,win.ActualWidth*.25));
-  Get<ColumnDefinition>("InfoWidth").Width=new GridLength(info?Math.Max(286,Math.Min(width,maximumWidth)):0);
-  Get<Thumb>("InfoGrip").Visibility=info?Visibility.Visible:Visibility.Collapsed;
+  Get<ColumnDefinition>("InfoWidth").Width=new GridLength(info&&!cur.Overview?Math.Max(286,Math.Min(width,maximumWidth)):0);
+  Get<Thumb>("InfoGrip").Visibility=info&&!cur.Overview?Visibility.Visible:Visibility.Collapsed;
  }
  void SetupGrip(){
   var grip=Get<Thumb>("InfoGrip");
-  grip.DragDelta+=(s,e)=>{
-   widePlayer=false;
-   preferredWidth=Math.Max(286,Math.Min(maximumWidth,Get<ColumnDefinition>("InfoWidth").ActualWidth-e.HorizontalChange));
-   ResizeInfo();
-  };
-  grip.DragCompleted+=(s,e)=>Save();
+  var side=Get<Thumb>("SideGrip");
+  // Translate only the handle during capture. Reflow the list once on release.
+  foreach(var handle in new[]{grip,side}){
+   bool left=handle==side;
+   var transform=new System.Windows.Media.TranslateTransform();
+   handle.RenderTransform=transform;
+   double start=0,target=0,origin=0;
+   Func<double> width=()=>Get<ColumnDefinition>(left?"SideWidth":"InfoWidth").ActualWidth;
+   Action apply=()=>{if(left)prefs["side"]=(int)target;else{widePlayer=false;preferredWidth=target;}Layout();};
+   handle.DragStarted+=(s,e)=>{start=target=width();origin=System.Windows.Input.Mouse.GetPosition(win).X;if(left)handle.Opacity=.65;};
+   handle.DragDelta+=(s,e)=>{
+    double delta=handle.IsDragging?System.Windows.Input.Mouse.GetPosition(win).X-origin:e.HorizontalChange;
+    if(!handle.IsDragging)start=width();
+    target=left?Math.Max(208,Math.Min(340,start+delta)):Math.Max(286,Math.Min(maximumWidth,start-delta));
+    if(handle.IsDragging)transform.X=left?target-start:start-target;else apply();
+   };
+   handle.DragCompleted+=(s,e)=>{transform.X=0;if(left)handle.Opacity=0;if(!e.Canceled){apply();Save();}};
+  }
+  side.PreviewMouseDoubleClick+=(s,e)=>{prefs["side"]=0;Layout();Save();};
   grip.PreviewMouseDoubleClick+=(s,e)=>{e.Handled=true;preferredWidth=0;widePlayer=false;ResizeInfo();Save();};
  }
 }
